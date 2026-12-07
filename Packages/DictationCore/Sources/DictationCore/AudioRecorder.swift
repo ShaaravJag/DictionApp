@@ -76,6 +76,17 @@ public final class AudioRecorder: @unchecked Sendable {
         return RecordedAudio(samples: captured, sampleRate: sampleRate)
     }
 
+    /// Returns everything captured since the last `drain()` (or `start()`) and clears it,
+    /// while recording continues. Used by Meeting Mode so long recordings stay small in memory.
+    public func drain() -> RecordedAudio {
+        let captured = lock.withLock {
+            let out = samples
+            samples.removeAll(keepingCapacity: true)
+            return out
+        }
+        return RecordedAudio(samples: captured, sampleRate: sampleRate)
+    }
+
     private func append(_ buffer: AVAudioPCMBuffer) {
         guard let channelData = buffer.floatChannelData else { return }
         let frames = Int(buffer.frameLength)

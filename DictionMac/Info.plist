@@ -24,6 +24,8 @@
 	<string>public.app-category.productivity</string>
 	<key>LSUIElement</key>
 	<true/>
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>DictionApp records your computer's audio during Meeting Mode so other people on the call are transcribed, entirely on this Mac.</string>
 	<key>NSContactsUsageDescription</key>
 	<string>DictionApp reads your contacts' names so it spells them correctly when you dictate. Names stay on this Mac.</string>
 	<key>NSMicrophoneUsageDescription</key>

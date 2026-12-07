@@ -235,6 +235,50 @@ struct TranscriberIntegrationTests {
         }
     }
 
+    /// Meeting Mode pipeline: two streams (mic = Me, computer = Them) arrive in half-second
+    /// chunks, get cut at pauses, transcribed, and come out as one interleaved transcript.
+    @Test func meetingPipelineInterleavesSpeakers() async throws {
+        let a = try synthesize("Thanks for jumping on, can you hear me okay?")
+        let b = try synthesize("Yes, loud and clear. Let's talk about the launch plan.", voice: "Daniel")
+        let c = try synthesize("Great, I think we should ship on Friday morning.")
+        let rate = a.sampleRate
+        func quiet(_ seconds: Double) -> [Float] { [Float](repeating: 0, count: Int(seconds * rate)) }
+
+        let mine = RecordedAudio(samples: a.samples + quiet(b.duration + 1.6) + c.samples + quiet(2), sampleRate: rate)
+        let theirs = RecordedAudio(samples: quiet(a.duration + 0.8) + b.samples + quiet(c.duration + 3), sampleRate: b.sampleRate)
+
+        let transcriber = ParakeetTranscriber(model: .ultra)
+        try await transcriber.prepare { _ in }
+
+        var lines: [MeetingLine] = []
+        for (audio, speaker) in [(mine, MeetingSpeaker.me), (theirs, .them)] {
+            var segmenter = SpeechSegmenter()
+            var segments: [SpeechSegment] = []
+            let chunk = Int(audio.sampleRate / 2)
+            var i = 0
+            while i < audio.samples.count {
+                let end = min(audio.samples.count, i + chunk)
+                segments += segmenter.append(RecordedAudio(samples: Array(audio.samples[i..<end]), sampleRate: audio.sampleRate))
+                i = end
+            }
+            segments += segmenter.flush()
+            for segment in segments {
+                let text = TextFormatter(spokenPunctuation: false).format(try await transcriber.transcribe(segment.audio))
+                lines.append(MeetingLine(start: segment.start, end: segment.end, speaker: speaker, text: text))
+            }
+        }
+
+        let cleaned = MeetingTranscript.clean(lines)
+        print(MeetingTranscript.markdown(title: "E2E meeting", duration: mine.duration, lines: cleaned))
+        #expect(cleaned.map(\.speaker) == [.me, .them, .me])
+        #expect(cleaned.count == 3)
+        if cleaned.count == 3 {
+            #expect(cleaned[0].text.lowercased().contains("hear me"))
+            #expect(cleaned[1].text.lowercased().contains("launch"))
+            #expect(cleaned[2].text.lowercased().contains("friday"))
+        }
+    }
+
     private func synthesize(_ sentence: String, voice: String? = nil, rate: Int? = nil) throws -> RecordedAudio {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("dictation-e2e-\(UUID().uuidString).aiff")
         defer { try? FileManager.default.removeItem(at: url) }
