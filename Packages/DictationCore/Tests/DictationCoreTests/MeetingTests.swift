@@ -134,3 +134,45 @@ import Testing
         #expect(md == "# Meeting\n\nDuration: 00:01:05\n\n[00:00:04] **Me:** Hi.\n\n[00:00:07] **Them:** Hello.\n")
     }
 }
+
+@Suite struct AudioMixingTests {
+    @Test func padsShorterAndAdds() throws {
+        let a = RecordedAudio(samples: [0.1, 0.2, 0.3], sampleRate: 16_000)
+        let b = RecordedAudio(samples: [0.5], sampleRate: 16_000)
+        let mixed = try RecordedAudio.mixed(a, b)
+        #expect(mixed.sampleRate == 16_000)
+        #expect(mixed.samples.count == 3)
+        #expect(abs(mixed.samples[0] - 0.6) < 0.0001)
+        #expect(abs(mixed.samples[2] - 0.3) < 0.0001)
+    }
+
+    @Test func clamps() throws {
+        let loud = RecordedAudio(samples: [0.8, -0.8], sampleRate: 16_000)
+        #expect(try RecordedAudio.mixed(loud, loud).samples == [1, -1])
+    }
+
+    @Test func resamplesDifferentRates() throws {
+        let mic = RecordedAudio(samples: [Float](repeating: 0.1, count: 48_000), sampleRate: 48_000)
+        let computer = RecordedAudio(samples: [Float](repeating: 0.1, count: 22_050), sampleRate: 44_100)
+        let mixed = try RecordedAudio.mixed(mic, computer)
+        // 1 s and 0.5 s -> about 1 s at 16 kHz.
+        #expect(abs(mixed.duration - 1) < 0.02)
+    }
+
+    @Test func emptySideIsIgnored() throws {
+        let mic = RecordedAudio(samples: [0.2, 0.2], sampleRate: 16_000)
+        let none = RecordedAudio(samples: [], sampleRate: 48_000)
+        #expect(try RecordedAudio.mixed(mic, none).samples == [0.2, 0.2])
+    }
+}
+
+@Suite struct AudioDevicesTests {
+    /// Every listed mic can be looked up again by its saved ID (needs at least one mic).
+    @Test func listsMicrophonesAndFindsThemByUID() {
+        let inputs = AudioDevices.inputs()
+        print("Microphones: \(inputs.map(\.name))")
+        #expect(!inputs.isEmpty)
+        for device in inputs { #expect(AudioDevices.deviceID(forUID: device.uid) != nil) }
+        #expect(AudioDevices.deviceID(forUID: "not-a-real-device") == nil)
+    }
+}

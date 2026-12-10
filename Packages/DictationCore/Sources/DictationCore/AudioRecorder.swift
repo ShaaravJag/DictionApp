@@ -43,12 +43,27 @@ public final class AudioRecorder: @unchecked Sendable {
 
     public var isRecording: Bool { engine != nil }
 
-    public func start() throws {
+    /// The microphone actually used by the last `start()` (nil if unknown).
+    public private(set) var usedDeviceName: String?
+
+    /// - Parameter deviceUID: a microphone from `AudioDevices.inputs()`. If it's nil or not
+    ///   connected, the Mac's default microphone is used.
+    public func start(deviceUID: String? = nil) throws {
         guard engine == nil else { return }
         lock.withLock { samples.removeAll(keepingCapacity: true) }
 
         let engine = AVAudioEngine()
         let input = engine.inputNode
+#if os(macOS)
+        usedDeviceName = AudioDevices.defaultInputName()
+        if let deviceUID, var device = AudioDevices.deviceID(forUID: deviceUID), let unit = input.audioUnit {
+            let status = AudioUnitSetProperty(
+                unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0,
+                &device, UInt32(MemoryLayout<AudioDeviceID>.size)
+            )
+            if status == noErr { usedDeviceName = AudioDevices.name(of: device) }
+        }
+#endif
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else {
             throw RecorderError.noInputDevice

@@ -65,6 +65,17 @@ private struct MenuContent: View {
 
         Divider()
 
+        Picker("Microphone", selection: $controller.inputDeviceUID) {
+            Text("System Default").tag(String?.none)
+            ForEach(controller.inputDevices) { Text($0.name).tag(String?.some($0.uid)) }
+        }
+        if let note = controller.micFallbackNote {
+            Text(note)
+        }
+        Toggle("Include Computer Audio", isOn: $controller.includeComputerAudio)
+
+        Divider()
+
         if controller.meeting != nil {
             Button("Stop Meeting Transcript (\(AppController.clock(controller.meetingElapsed)))") {
                 controller.toggleMeeting()

@@ -247,6 +247,35 @@ final class AppController: ObservableObject {
         }
     }
 
+    // MARK: - Audio input
+
+    /// Microphones connected right now.
+    @Published private(set) var inputDevices: [InputDevice] = AudioDevices.inputs()
+
+    /// The chosen microphone; nil = the Mac's default. Falls back to the default when it's not connected.
+    @Published var inputDeviceUID: String? {
+        didSet {
+            defaults.set(inputDeviceUID, forKey: Keys.inputDevice)
+            defaults.set(inputDevices.first { $0.uid == inputDeviceUID }?.name, forKey: Keys.inputDeviceName)
+        }
+    }
+
+    /// Also record what the Mac is playing, in dictation and in Meeting Mode.
+    @Published var includeComputerAudio: Bool {
+        didSet { defaults.set(includeComputerAudio, forKey: Keys.includeComputerAudio) }
+    }
+
+    /// "Using MacBook Pro Microphone (AirPods not connected)" when the chosen mic is missing.
+    var micFallbackNote: String? {
+        guard let inputDeviceUID, !inputDevices.contains(where: { $0.uid == inputDeviceUID }) else { return nil }
+        let saved = defaults.string(forKey: Keys.inputDeviceName) ?? "Your chosen microphone"
+        let current = AudioDevices.defaultInputName() ?? "the default microphone"
+        return "Using \(current) (\(saved) not connected)"
+    }
+
+    private let computerRecorder = SystemAudioRecorder()
+    private var dictationHasComputerAudio = false
+
     // MARK: - Meeting Mode
 
     /// The meeting being recorded, if any. Push-to-talk is paused while it runs.
@@ -295,7 +324,8 @@ final class AppController: ObservableObject {
             isProperNoun: { ProperNouns.isProperNoun($0) }
         )
         let recorder = MeetingRecorder(
-            transcriber: transcriber, replacer: standardReplacer, formatter: formatter, folder: Self.meetingsFolder
+            transcriber: transcriber, replacer: standardReplacer, formatter: formatter, folder: Self.meetingsFolder,
+            deviceUID: inputDeviceUID, includeComputerAudio: includeComputerAudio
         )
         do {
             try recorder.start()
@@ -305,14 +335,14 @@ final class AppController: ObservableObject {
         }
         meeting = recorder
         meetingElapsed = 0
-        meetingMissingComputerAudio = !recorder.capturesComputerAudio
+        meetingMissingComputerAudio = recorder.wantsComputerAudio && !recorder.capturesComputerAudio
         play("Tink")
         meetingClock = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self, let meeting = self.meeting else { return }
                 self.meetingElapsed = meeting.elapsed
-                self.meetingMissingComputerAudio = !meeting.capturesComputerAudio
-                    || (meeting.elapsed > 20 && !meeting.hasHeardComputerAudio)
+                self.meetingMissingComputerAudio = meeting.wantsComputerAudio
+                    && (!meeting.capturesComputerAudio || (meeting.elapsed > 20 && !meeting.hasHeardComputerAudio))
             }
         }
     }
@@ -387,6 +417,9 @@ final class AppController: ObservableObject {
         static let appStyles = "appStyles"
         static let playSounds = "playSounds"
         static let useContactNames = "useContactNames"
+        static let inputDevice = "inputDeviceUID"
+        static let inputDeviceName = "inputDeviceName"
+        static let includeComputerAudio = "includeComputerAudio"
     }
 
     private init() {
@@ -407,6 +440,8 @@ final class AppController: ObservableObject {
         appStyles = storedStyles.compactMapValues(WritingStyle.init(rawValue:))
         playSounds = defaults.bool(forKey: Keys.playSounds)
         useContactNames = defaults.bool(forKey: Keys.useContactNames)
+        inputDeviceUID = defaults.string(forKey: Keys.inputDevice)
+        includeComputerAudio = defaults.bool(forKey: Keys.includeComputerAudio)
         transcriber = ParakeetTranscriber(model: model)
     }
 
@@ -424,6 +459,10 @@ final class AppController: ObservableObject {
             guard let self, case .recording = self.phase else { return false }
             self.cancelRecording()
             return true
+        }
+
+        AudioDevices.observeChanges {
+            Task { @MainActor in AppController.shared.inputDevices = AudioDevices.inputs() }
         }
 
         ProperNouns.preload()
@@ -445,6 +484,7 @@ final class AppController: ObservableObject {
     func shutdown() {
         hotkey.stop()
         recorder.stop()
+        computerRecorder.stop()
         DictationKeyRemapper.disable()
     }
 
@@ -571,10 +611,19 @@ final class AppController: ObservableObject {
             return
         }
         do {
-            try recorder.start()
+            try recorder.start(deviceUID: inputDeviceUID)
         } catch {
             showError(error.localizedDescription)
             return
+        }
+        dictationHasComputerAudio = false
+        if includeComputerAudio {
+            do {
+                try computerRecorder.start()
+                dictationHasComputerAudio = true
+            } catch {
+                logger.error("Computer audio unavailable: \(error.localizedDescription, privacy: .public)")
+            }
         }
         pressedAt = Date()
         if smartSpacing { FocusedTextReader.prepareFrontmostApp() }
@@ -589,12 +638,24 @@ final class AppController: ObservableObject {
         tapTimeout?.cancel()
         guard case .recording = phase else { return }
         recorder.stop()
+        if dictationHasComputerAudio { computerRecorder.stop() }
+        dictationHasComputerAudio = false
         phase = .idle
         overlay.hide()
     }
 
     private func finishRecording() {
-        let audio = recorder.stop()
+        let mic = recorder.stop()
+        var audio = mic
+        if dictationHasComputerAudio {
+            let computer = computerRecorder.stop()
+            dictationHasComputerAudio = false
+            do {
+                audio = try RecordedAudio.mixed(mic, computer)
+            } catch {
+                logger.error("Couldn't mix computer audio: \(error.localizedDescription, privacy: .public)")
+            }
+        }
         guard audio.duration >= Self.minimumAudio else {
             phase = .idle
             overlay.hide()

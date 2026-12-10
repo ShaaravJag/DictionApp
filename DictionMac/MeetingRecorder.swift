@@ -10,8 +10,11 @@ import OSLog
 final class MeetingRecorder {
     let startedAt = Date()
     let fileURL: URL
-    /// False if computer audio couldn't be captured (the transcript is mic-only).
+    /// The "Include Computer Audio" setting when the meeting started.
+    let wantsComputerAudio: Bool
+    /// False if computer audio is off or couldn't be captured (the transcript is mic-only).
     private(set) var capturesComputerAudio = false
+    private let deviceUID: String?
 
     private let transcriber: ParakeetTranscriber
     private let replacer: VocabularyReplacer
@@ -27,7 +30,12 @@ final class MeetingRecorder {
     private var queue: Task<Void, Never>?
     private var lines: [MeetingLine] = []
 
-    init(transcriber: ParakeetTranscriber, replacer: VocabularyReplacer, formatter: TextFormatter, folder: URL) {
+    init(
+        transcriber: ParakeetTranscriber, replacer: VocabularyReplacer, formatter: TextFormatter, folder: URL,
+        deviceUID: String?, includeComputerAudio: Bool
+    ) {
+        self.deviceUID = deviceUID
+        wantsComputerAudio = includeComputerAudio
         self.transcriber = transcriber
         self.replacer = replacer
         self.formatter = formatter
@@ -47,16 +55,18 @@ final class MeetingRecorder {
         try header.write(to: fileURL, atomically: true, encoding: .utf8)
 
         do {
-            try mic.start()
+            try mic.start(deviceUID: deviceUID)
         } catch {
             try? FileManager.default.removeItem(at: fileURL)
             throw error
         }
-        do {
-            try computer.start()
-            capturesComputerAudio = true
-        } catch {
-            logger.error("Computer audio unavailable: \(error.localizedDescription, privacy: .public)")
+        if wantsComputerAudio {
+            do {
+                try computer.start()
+                capturesComputerAudio = true
+            } catch {
+                logger.error("Computer audio unavailable: \(error.localizedDescription, privacy: .public)")
+            }
         }
 
         pumpTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
