@@ -60,6 +60,15 @@ import Testing
         #expect(Set(off.devices[2] ?? []) == [micToMute, f19ToF20])
     }
 
+    @Test func putsBackTheSharedRemapOnAKeyboardConnectedLater() {
+        let original = KeyRemapState(allDevices: [micToMute], devices: [1: [micToMute], 2: []])
+        var session = KeyRemapSession()
+        var on = apply(session.enable(original), to: original)
+        on.devices[3] = on.allDevices  // a new keyboard gets the shared list
+        let off = apply(session.disable(on), to: on)
+        #expect(off.devices == [1: [micToMute], 2: [], 3: [micToMute]])
+    }
+
     @Test func leavesChangesMadeWhileRunningAlone() {
         var session = KeyRemapSession()
         let start = KeyRemapState(allDevices: [], devices: [1: []])

@@ -39,7 +39,8 @@ public struct KeyRemapSession: Sendable {
     private let ours: KeyRemap
     /// What the key did before we took it, to put back afterwards.
     private var displacedForAll: KeyRemap?
-    private var displaced: [UInt64: KeyRemap] = [:]
+    /// The same for each device we changed; nil if the key did nothing special there.
+    private var displaced: [UInt64: KeyRemap?] = [:]
 
     public init(_ ours: KeyRemap = .dictationButton) {
         self.ours = ours
@@ -51,7 +52,7 @@ public struct KeyRemapSession: Sendable {
             displacedForAll = current.allDevices.first { $0.from == ours.from }
         }
         for (id, remaps) in current.devices where !remaps.contains(ours) {
-            displaced[id] = remaps.first { $0.from == ours.from }
+            displaced.updateValue(remaps.first { $0.from == ours.from }, forKey: id)
         }
         return Self.writes(from: current) { remaps, _ in
             remaps.contains(ours) ? remaps : remaps.filter { $0.from != ours.from } + [ours]
@@ -61,7 +62,8 @@ public struct KeyRemapSession: Sendable {
     public func disable(_ current: KeyRemapState) -> [KeyRemapWrite] {
         Self.writes(from: current) { remaps, device in
             guard remaps.contains(ours) else { return remaps }
-            let earlier = device.map { displaced[$0] } ?? displacedForAll
+            // A device connected since then got its list from the one for all devices.
+            let earlier = device.flatMap { displaced[$0] } ?? displacedForAll
             return remaps.filter { $0 != ours } + (earlier.map { [$0] } ?? [])
         }
     }
