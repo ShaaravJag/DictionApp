@@ -46,3 +46,36 @@ import Testing
         #expect(Vocabulary.correctionProblem(heard: "Annie rude", meant: "Anirudh") == nil)
     }
 }
+
+@Suite struct VocabularyReplacementTests {
+    @Test func addsToTemplateReplacements() {
+        let updated = Vocabulary.addingReplacement(heard: "gonna", written: "going to", to: Vocabulary.template)
+        let parsed = Vocabulary.parse(markdown: updated)
+        #expect(parsed.replacements == [Vocabulary.Replacement(from: "gonna", to: "going to")])
+        #expect(parsed.slang == Vocabulary.parse(markdown: Vocabulary.template).slang)
+        #expect(updated.contains("> e.g.  gonna -> going to\n\ngonna -> going to"))
+    }
+
+    @Test func updatesExistingLineAndAppendsNew() {
+        var file = Vocabulary.addingReplacement(heard: "kool", written: "cool", to: Vocabulary.template)
+        file = Vocabulary.addingReplacement(heard: "Kool", written: "kewl", to: file)
+        file = Vocabulary.addingReplacement(heard: "rn", written: "right now", to: file)
+        #expect(Vocabulary.parse(markdown: file).replacements == [
+            .init(from: "Kool", to: "kewl"), .init(from: "rn", to: "right now"),
+        ])
+        #expect(Vocabulary.addingReplacement(heard: "rn", written: "right now", to: file) == file)
+    }
+
+    @Test func createsSectionWhenMissing() {
+        let updated = Vocabulary.addingReplacement(heard: "teh", written: "the", to: "# Vocab\n\n## Words\n\nShaarav\n")
+        let parsed = Vocabulary.parse(markdown: updated)
+        #expect(parsed.replacements == [.init(from: "teh", to: "the")])
+        #expect(parsed.words == [Vocabulary.Term("Shaarav")])
+    }
+
+    @Test func validation() {
+        #expect(Vocabulary.replacementProblem(heard: "", written: "x") != nil)
+        #expect(Vocabulary.replacementProblem(heard: "a -> b", written: "x") != nil)
+        #expect(Vocabulary.replacementProblem(heard: "teh", written: "the") == nil)
+    }
+}

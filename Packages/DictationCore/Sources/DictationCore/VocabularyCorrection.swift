@@ -91,3 +91,69 @@ extension Vocabulary {
         return lines.joined(separator: "\n")
     }
 }
+
+/// Saving "always write Y when it writes X" into the vocabulary file, as a `## Replacements` line.
+extension Vocabulary {
+    /// Why a word fix can't be saved, or nil if it's fine.
+    public static func replacementProblem(heard: String, written: String) -> String? {
+        let heard = heard.trimmingCharacters(in: .whitespacesAndNewlines)
+        let written = written.trimmingCharacters(in: .whitespacesAndNewlines)
+        if heard.isEmpty || written.isEmpty { return "Fill in both boxes." }
+        if heard.contains("->") || written.contains("->") { return "Neither box can contain ->" }
+        if heard.contains("\n") || written.contains("\n") { return "Keep each box to one line." }
+        if heard.caseInsensitiveCompare(written) == .orderedSame && heard == written { return "Both boxes are the same." }
+        return nil
+    }
+
+    /// Adds `heard -> written` under `## Replacements`. An existing line for the same `heard`
+    /// (any case) gets its spelling updated instead. Everything else is left as it was.
+    public static func addingReplacement(heard rawHeard: String, written rawWritten: String, to markdown: String) -> String {
+        let heard = rawHeard.trimmingCharacters(in: .whitespacesAndNewlines)
+        let written = rawWritten.trimmingCharacters(in: .whitespacesAndNewlines)
+        let newLine = "\(heard) -> \(written)"
+        var lines = markdown.components(separatedBy: "\n")
+
+        var start: Int?
+        var end = lines.count
+        for (i, line) in lines.enumerated() {
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            guard trimmed.hasPrefix("#") else { continue }
+            if start == nil {
+                let title = trimmed.drop(while: { $0 == "#" }).trimmingCharacters(in: .whitespaces).lowercased()
+                if title.hasPrefix("replacement") { start = i }
+            } else {
+                end = i
+                break
+            }
+        }
+
+        guard let start else {
+            while let last = lines.last, last.trimmingCharacters(in: .whitespaces).isEmpty { lines.removeLast() }
+            lines += ["", "## Replacements", "", newLine, ""]
+            return lines.joined(separator: "\n")
+        }
+
+        var lastContent = start
+        for i in (start + 1)..<end {
+            let trimmed = lines[i].trimmingCharacters(in: .whitespaces)
+            guard !trimmed.isEmpty else { continue }
+            lastContent = i
+            guard !trimmed.hasPrefix(">"), !trimmed.hasPrefix("<!--") else { continue }
+            let parts = trimmed.components(separatedBy: "->")
+            guard parts.count == 2,
+                  parts[0].trimmingCharacters(in: .whitespaces).caseInsensitiveCompare(heard) == .orderedSame
+            else { continue }
+            if trimmed == newLine { return markdown }
+            lines[i] = newLine
+            return lines.joined(separator: "\n")
+        }
+
+        let afterNote = lastContent == start || lines[lastContent].trimmingCharacters(in: .whitespaces).hasPrefix(">")
+        var insertion = afterNote ? ["", newLine] : [newLine]
+        let next = lastContent + 1
+        if next < lines.count, lines[next].trimmingCharacters(in: .whitespaces).hasPrefix("#") { insertion.append("") }
+        if next >= lines.count { insertion.append("") }
+        lines.insert(contentsOf: insertion, at: next)
+        return lines.joined(separator: "\n")
+    }
+}

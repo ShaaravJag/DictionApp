@@ -144,27 +144,36 @@ final class AppController: ObservableObject {
     }
 
     /// "It wrote X, I meant Y": saved to the vocabulary file and used from the next dictation on.
+    enum FixKind { case name, word }
+
     func fixName() {
         // Let the menu finish closing before showing a window.
-        DispatchQueue.main.async { [weak self] in self?.presentFixName(heard: "", meant: "") }
+        DispatchQueue.main.async { [weak self] in self?.presentFix(.name, heard: "", meant: "") }
     }
 
-    private func presentFixName(heard: String, meant: String) {
+    func fixWord() {
+        DispatchQueue.main.async { [weak self] in self?.presentFix(.word, heard: "", meant: "") }
+    }
+
+    private func presentFix(_ kind: FixKind, heard: String, meant: String) {
         NSApp.activate()
         let alert = NSAlert()
-        alert.messageText = "Fix a Name"
-        var info = "Type what DictionApp wrote and what you meant. It's corrected from your next dictation on, in every app."
+        alert.messageText = kind == .name ? "Fix a Name" : "Fix a Word"
+        var info = kind == .name
+            ? "Type what DictionApp wrote and the name you meant. It's corrected from your next dictation on, in every app."
+            : "Paste the wrong word or phrase and how it should be spelled. It's swapped from your next dictation on, in every app."
         if let lastTranscript {
             info += "\n\nLast dictation: \u{201C}\(lastTranscript.prefix(140))\u{201D}"
         }
         alert.informativeText = info
 
         let heardField = NSTextField(string: heard)
-        heardField.placeholderString = "e.g. Sharav"
+        heardField.placeholderString = kind == .name ? "e.g. Sharav" : "e.g. gonna"
         let meantField = NSTextField(string: meant)
-        meantField.placeholderString = "e.g. Shaarav"
+        meantField.placeholderString = kind == .name ? "e.g. Shaarav" : "e.g. going to"
         let form = NSView(frame: NSRect(x: 0, y: 0, width: 300, height: 60))
-        for (row, (label, field)) in [("It wrote:", heardField), ("You meant:", meantField)].enumerated() {
+        let labels = kind == .name ? ("It wrote:", "You meant:") : ("Wrong:", "Should be:")
+        for (row, (label, field)) in [(labels.0, heardField), (labels.1, meantField)].enumerated() {
             let y = CGFloat(row == 0 ? 34 : 2)
             let labelView = NSTextField(labelWithString: label)
             labelView.frame = NSRect(x: 0, y: y + 3, width: 80, height: 18)
@@ -181,15 +190,22 @@ final class AppController: ObservableObject {
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         let newHeard = heardField.stringValue, newMeant = meantField.stringValue
 
-        if let problem = Vocabulary.correctionProblem(heard: newHeard, meant: newMeant) {
+        let problem = kind == .name
+            ? Vocabulary.correctionProblem(heard: newHeard, meant: newMeant)
+            : Vocabulary.replacementProblem(heard: newHeard, written: newMeant)
+        if let problem {
             let warning = NSAlert()
             warning.messageText = problem
             warning.runModal()
-            presentFixName(heard: newHeard, meant: newMeant)
+            presentFix(kind, heard: newHeard, meant: newMeant)
             return
         }
         do {
-            try vocabularyStore.addCorrection(heard: newHeard, meant: newMeant)
+            if kind == .name {
+                try vocabularyStore.addCorrection(heard: newHeard, meant: newMeant)
+            } else {
+                try vocabularyStore.addReplacement(heard: newHeard, written: newMeant)
+            }
         } catch {
             let failure = NSAlert(error: error)
             failure.runModal()

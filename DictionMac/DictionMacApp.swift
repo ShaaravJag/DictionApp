@@ -140,8 +140,9 @@ private struct MenuContent: View {
 
         Divider()
 
-        Button("Edit Vocabulary… (\(controller.vocabularySummary))") { controller.editVocabulary() }
+        Button("Fix a Word…") { controller.fixWord() }
         Button("Fix a Name…") { controller.fixName() }
+        Button("Open Vocabulary File… (\(controller.vocabularySummary))") { controller.editVocabulary() }
         Toggle(
             controller.useContactNames && controller.contactNameCount > 0
                 ? "Use Contact Names (\(controller.contactNameCount) names)"

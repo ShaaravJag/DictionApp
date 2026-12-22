@@ -52,6 +52,18 @@ final class VocabularyStore {
         reload()
     }
 
+    /// Saves "always write `written` instead of `heard`" under Replacements and applies it right away.
+    func addReplacement(heard: String, written: String) throws {
+        createFileIfNeeded()
+        let url = Self.fileURL
+        let contents = (try? String(contentsOf: url, encoding: .utf8)) ?? Vocabulary.template
+        let updated = Vocabulary.addingReplacement(heard: heard, written: written, to: contents)
+        guard updated != contents else { return }
+        try updated.write(to: url, atomically: true, encoding: .utf8)
+        logger.info("Saved a word fix")
+        reload()
+    }
+
     private func createFileIfNeeded() {
         let url = Self.fileURL
         guard !FileManager.default.fileExists(atPath: url.path) else { return }
