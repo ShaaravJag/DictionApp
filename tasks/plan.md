@@ -28,6 +28,13 @@ Tasks run one at a time. 9–15 all edit `AppController`, and running the rest i
 6. **Extracted parts are their own observable objects.** `AppSettings`, `PermissionsMonitor`, `VocabularyController`, `MeetingController` and `DictationController` are passed to the menu separately. `AppController` creates and connects them. Saved-settings keys don't change.
 7. **Formatter settings follow the existing style.** Four spaces, 120 columns, with four rules turned off that fight the current code. A trial run changed 26 files, after which strict checking passed and the app and all 104 tests still passed.
 
+### Remap findings (Task 6, 2026-12-22)
+
+- macOS keeps one list for all devices, which devices connected later inherit, plus a list per connected device.
+- Writing the list for all devices replaces every per-device list. The old code did this on every launch and quit.
+- The public `IOHIDEventSystemClient` API reads and writes both, so the app no longer needs to run `hidutil`.
+- The fix writes the shared list, then restores any device that had its own. The state after the experiment was identical to before.
+
 ## Risks and Mitigations
 
 | Risk | Impact | Mitigation |

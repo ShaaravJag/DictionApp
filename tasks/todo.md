@@ -37,24 +37,24 @@ Every task ends with a passing `scripts/check.sh` (from Task 3 on) and its own c
 
 ## Phase 2: Self-contained bug fixes
 
-- [ ] **Task 6: Find out how remaps behave per device** (R8)
+- [x] **Task 6: Find out how remaps behave per device** (R8)
   - Acceptance: we know whether a global write replaces per-device remaps, and how to restore them; the findings are added to `plan.md`
   - Verify: remaps before and after the experiment are identical
   - Depends on: 3
   - Files: `tasks/plan.md`
-- [ ] **Task 7: Leave other key remaps alone** (R8, R9)
+- [x] **Task 7: Leave other key remaps alone** (R8, R9)
   - Acceptance: turning ours on or off changes only the 🎤 entry; an earlier 🎤 mapping comes back; F5 is never remapped
   - Verify: failing tests first; then a real extra remap survives turning ours on and off
   - Depends on: 6
   - Files: `KeyRemapping.swift` and tests (core), `DictationKeyRemapper.swift`
-- [ ] **Task 8: Restore the original clipboard after quick pastes** (R7)
+- [x] **Task 8: Restore the original clipboard after quick pastes** (R7)
   - Acceptance: two pastes 0.1 s apart restore the original; a copy made in between is kept
   - Verify: failing tests first; then a check with rich text and an image on the clipboard
   - Depends on: 3
   - Files: `ClipboardLoan.swift` and tests (core), `TextInserter.swift`
 
 ### Checkpoint B
-- [ ] The check passes, and both fixes work on the Mac
+- [x] The check passes, and both fixes work on the Mac
 
 ## Phase 3: Split `AppController`, same behavior
 
