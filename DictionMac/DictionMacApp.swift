@@ -26,9 +26,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         MainActor.assumeIsolated {
             let controller = AppController.shared
-            guard controller.meeting != nil else { return .terminateNow }
+            guard controller.meetings.current != nil else { return .terminateNow }
             Task { @MainActor in
-                await controller.stopMeeting()
+                await controller.meetings.stop()
                 NSApp.reply(toApplicationShouldTerminate: true)
             }
             return .terminateLater
@@ -76,25 +76,25 @@ private struct MenuContent: View {
 
         Divider()
 
-        if controller.meeting != nil {
-            Button("Stop Meeting Transcript (\(AppController.clock(controller.meetingElapsed)))") {
+        if controller.meetings.current != nil {
+            Button("Stop Meeting Transcript (\(controller.meetings.clockText))") {
                 controller.toggleMeeting()
             }
-            if controller.meetingMissingComputerAudio {
+            if controller.meetings.isMissingComputerAudio {
                 Text("Not hearing your computer's audio, so only your mic is transcribed.")
                 Button("Allow System Audio Recording…") { Permissions.openSystemAudioSettings() }
             }
             Text("Let people know you're recording.")
         } else {
-            Button(controller.meetingSaving ? "Saving Meeting Transcript…" : "Start Meeting Transcript") {
+            Button(controller.meetings.isSaving ? "Saving Meeting Transcript…" : "Start Meeting Transcript") {
                 controller.toggleMeeting()
             }
-            .disabled(controller.meetingSaving)
+            .disabled(controller.meetings.isSaving)
         }
-        if controller.lastMeetingTranscript != nil {
+        if controller.meetings.lastTranscript != nil {
             Button("Copy Last Meeting Transcript") { controller.copyLastMeetingTranscript() }
         }
-        Button("Open Meetings Folder") { controller.openMeetingsFolder() }
+        Button("Open Meetings Folder") { controller.meetings.openFolder() }
 
         Divider()
 

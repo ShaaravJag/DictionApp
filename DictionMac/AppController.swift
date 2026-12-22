@@ -29,6 +29,7 @@ final class AppController: ObservableObject {
     let settings = AppSettings()
     let permissions = PermissionsMonitor()
     let vocabulary: VocabularyController
+    let meetings: MeetingController
     private var forwarding: Set<AnyCancellable> = []
 
     /// macOS hides key presses like the 🎤 key while another app has Secure Input on.
@@ -79,29 +80,17 @@ final class AppController: ObservableObject {
 
     // MARK: - Meeting Mode
 
-    /// The meeting being recorded, if any. Push-to-talk is paused while it runs.
-    @Published private(set) var meeting: MeetingRecorder?
-    @Published private(set) var meetingElapsed: TimeInterval = 0
-    @Published private(set) var meetingSaving = false
-    /// Recording for a while but no computer audio yet: usually the permission is off.
-    @Published private(set) var meetingMissingComputerAudio = false
-    @Published private(set) var lastMeetingURL: URL?
-    @Published private(set) var lastMeetingTranscript: String?
-    private var meetingClock: Timer?
-
-    static let meetingsFolder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("DictionApp Meetings", isDirectory: true)
-
     func toggleMeeting() {
-        if meeting != nil {
-            Task { await stopMeeting() }
+        if meetings.current != nil {
+            play("Pop")
+            Task { await meetings.stop() }
         } else {
             startMeeting()
         }
     }
 
-    func startMeeting() {
-        guard meeting == nil, !meetingSaving else { return }
+    private func startMeeting() {
+        guard !meetings.isActive else { return }
         guard permissions.microphoneGranted else {
             showError("Microphone access is off. Open the menu bar icon to grant it.")
             return
@@ -116,73 +105,17 @@ final class AppController: ObservableObject {
             NSSound.beep()  // model still loading, or mid-dictation
             return
         }
-
-        let formatter = TextFormatter(
-            removeFillers: settings.removeFillers,
-            spokenPunctuation: false,  // people in meetings don't say "comma"
-            automaticPunctuation: true,
-            numbersAsDigits: settings.numbersAsDigits,
-            isProperNoun: { ProperNouns.isProperNoun($0) }
-        )
-        let recorder = MeetingRecorder(
-            transcriber: transcriber, replacer: vocabulary.standardReplacer, formatter: formatter,
-            folder: Self.meetingsFolder,
-            deviceUID: settings.inputDeviceUID, includeComputerAudio: settings.includeComputerAudio
-        )
         do {
-            try recorder.start()
+            try meetings.start(transcriber: transcriber)
+            play("Tink")
         } catch {
             showError("Couldn't start the meeting transcript: \(error.localizedDescription)")
-            return
         }
-        meeting = recorder
-        meetingElapsed = 0
-        meetingMissingComputerAudio = recorder.wantsComputerAudio && !recorder.capturesComputerAudio
-        play("Tink")
-        meetingClock = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated {
-                guard let self, let meeting = self.meeting else { return }
-                self.meetingElapsed = meeting.elapsed
-                self.meetingMissingComputerAudio =
-                    meeting.wantsComputerAudio
-                    && (!meeting.capturesComputerAudio || (meeting.elapsed > 20 && !meeting.hasHeardComputerAudio))
-            }
-        }
-    }
-
-    func stopMeeting() async {
-        guard let recorder = meeting else { return }
-        meetingClock?.invalidate()
-        meetingClock = nil
-        meeting = nil
-        meetingSaving = true
-        play("Pop")
-        let markdown = await recorder.stop()
-        lastMeetingTranscript = markdown
-        lastMeetingURL = recorder.fileURL
-        meetingSaving = false
-        meetingMissingComputerAudio = false
     }
 
     func copyLastMeetingTranscript() {
-        guard let lastMeetingTranscript else { return }
-        inserter.copyToClipboard(lastMeetingTranscript)
-    }
-
-    func openMeetingsFolder() {
-        if let lastMeetingURL, FileManager.default.fileExists(atPath: lastMeetingURL.path) {
-            NSWorkspace.shared.activateFileViewerSelecting([lastMeetingURL])
-        } else {
-            try? FileManager.default.createDirectory(at: Self.meetingsFolder, withIntermediateDirectories: true)
-            NSWorkspace.shared.open(Self.meetingsFolder)
-        }
-    }
-
-    static func clock(_ seconds: TimeInterval) -> String {
-        let total = Int(seconds)
-        return total >= 3600
-            ? String(format: "%d:%02d:%02d", total / 3600, (total % 3600) / 60, total % 60)
-            : String(format: "%d:%02d", total / 60, total % 60)
+        guard let transcript = meetings.lastTranscript else { return }
+        inserter.copyToClipboard(transcript)
     }
 
     // MARK: - Collaborators
@@ -205,9 +138,13 @@ final class AppController: ObservableObject {
 
     private init() {
         vocabulary = VocabularyController(settings: settings)
+        meetings = MeetingController(settings: settings, vocabulary: vocabulary)
         transcriber = ParakeetTranscriber(model: settings.model)
         // The menu shows settings and state together, so a change in either refreshes it.
-        for part in [settings.objectWillChange, permissions.objectWillChange, vocabulary.objectWillChange] {
+        for part in [
+            settings.objectWillChange, permissions.objectWillChange, vocabulary.objectWillChange,
+            meetings.objectWillChange,
+        ] {
             part.sink { [weak self] in self?.objectWillChange.send() }.store(in: &forwarding)
         }
         settings.onTriggerChange = { [weak self] in self?.applyTrigger() }
@@ -299,7 +236,7 @@ final class AppController: ObservableObject {
 
     private func handlePress() {
         // Push-to-talk is paused during a meeting (one mic capture, one model at a time).
-        if meeting != nil || meetingSaving {
+        if meetings.isActive {
             NSSound.beep()
             return
         }
@@ -504,8 +441,8 @@ final class AppController: ObservableObject {
     // MARK: - Display helpers
 
     var statusText: String {
-        if meeting != nil { return "Recording meeting · \(Self.clock(meetingElapsed))" }
-        if meetingSaving { return "Saving meeting transcript…" }
+        if meetings.current != nil { return "Recording meeting · \(meetings.clockText)" }
+        if meetings.isSaving { return "Saving meeting transcript…" }
         switch phase {
         case .loadingModel(let fraction):
             return fraction > 0 && fraction < 1
@@ -526,8 +463,8 @@ final class AppController: ObservableObject {
     }
 
     var menuBarSymbol: String {
-        if meeting != nil { return "record.circle" }
-        if meetingSaving { return "ellipsis.circle" }
+        if meetings.current != nil { return "record.circle" }
+        if meetings.isSaving { return "ellipsis.circle" }
         switch phase {
         case .recording: return "mic.fill"
         case .transcribing: return "ellipsis.circle"

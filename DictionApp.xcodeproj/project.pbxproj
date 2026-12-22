@@ -17,6 +17,7 @@
 		4CF4246E1B0B305DEAEB382F /* MeetingRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 452E5CC542CA7201420555AC /* MeetingRecorder.swift */; };
 		78462192891FAB31FE75AEE7 /* TextInserter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8165C05037F503630B70E8BB /* TextInserter.swift */; };
 		7D5850C1F87B0A044F07775B /* FocusedTextReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9743F633418525233372BCA /* FocusedTextReader.swift */; };
+		84362694EBC49F9546EC6266 /* MeetingController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFEE2F335BFF4DD3EA16D513 /* MeetingController.swift */; };
 		9724DCD80556A75D27D6EA69 /* VocabularyController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9E537C6646776BF0D285388 /* VocabularyController.swift */; };
 		BA3CCBE17FD68D05EFFC3524 /* DictationKeyRemapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72A64C7BF36DD86537E191F9 /* DictationKeyRemapper.swift */; };
 		C97595630C5659593AD8366E /* HotkeyMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99A5CCEACE051C9B0699304E /* HotkeyMonitor.swift */; };
@@ -41,6 +42,7 @@
 		AFE452CA501F8B858B950438 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		B80120800563330B124B9421 /* Permissions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Permissions.swift; sourceTree = "<group>"; };
 		BD6B845AC7149B181BBCAAC4 /* SecureInputWatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SecureInputWatcher.swift; sourceTree = "<group>"; };
+		BFEE2F335BFF4DD3EA16D513 /* MeetingController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeetingController.swift; sourceTree = "<group>"; };
 		C62502889C20C2813FB95A55 /* OverlayController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverlayController.swift; sourceTree = "<group>"; };
 		F9E537C6646776BF0D285388 /* VocabularyController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VocabularyController.swift; sourceTree = "<group>"; };
 		FEF558BBC19D9A1E0E53EBBF /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
@@ -69,6 +71,7 @@
 				A9743F633418525233372BCA /* FocusedTextReader.swift */,
 				99A5CCEACE051C9B0699304E /* HotkeyMonitor.swift */,
 				AFE452CA501F8B858B950438 /* Info.plist */,
+				BFEE2F335BFF4DD3EA16D513 /* MeetingController.swift */,
 				452E5CC542CA7201420555AC /* MeetingRecorder.swift */,
 				C62502889C20C2813FB95A55 /* OverlayController.swift */,
 				B80120800563330B124B9421 /* Permissions.swift */,
@@ -177,6 +180,7 @@
 				27C8A150D309420620D96233 /* DictionMacApp.swift in Sources */,
 				7D5850C1F87B0A044F07775B /* FocusedTextReader.swift in Sources */,
 				C97595630C5659593AD8366E /* HotkeyMonitor.swift in Sources */,
+				84362694EBC49F9546EC6266 /* MeetingController.swift in Sources */,
 				4CF4246E1B0B305DEAEB382F /* MeetingRecorder.swift in Sources */,
 				41DB8B010BAD40C113309619 /* OverlayController.swift in Sources */,
 				164148A433A58A8C04104412 /* Permissions.swift in Sources */,
