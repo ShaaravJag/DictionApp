@@ -68,7 +68,8 @@ final class VocabularyStore {
         let url = Self.fileURL
         guard !FileManager.default.fileExists(atPath: url.path) else { return }
         do {
-            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try FileManager.default.createDirectory(
+                at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             try Vocabulary.template.write(to: url, atomically: true, encoding: .utf8)
             logger.info("Created vocabulary file")
         } catch {
@@ -81,7 +82,9 @@ final class VocabularyStore {
         guard contents != lastContents else { return }
         lastContents = contents
         vocabulary = Vocabulary.parse(markdown: contents)
-        logger.info("Vocabulary loaded: \(self.vocabulary.words.count) words, \(self.vocabulary.slang.count) slang, \(self.vocabulary.replacements.count) replacements")
+        logger.info(
+            "Vocabulary loaded: \(self.vocabulary.words.count) words, \(self.vocabulary.slang.count) slang, \(self.vocabulary.replacements.count) replacements"
+        )
         onChange?(vocabulary)
     }
 

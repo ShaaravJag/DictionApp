@@ -108,7 +108,8 @@ public struct Vocabulary: Sendable, Equatable {
         let text = parts[0]
         // Skip explanation sentences in the template ("Names, places, brands. Used in every app.")
         guard !text.isEmpty, text.count <= 40, !text.contains("."), !text.contains(":") else { return nil }
-        let aliases = parts.count > 1
+        let aliases =
+            parts.count > 1
             ? parts[1].split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
             : []
         return Term(text, aliases: aliases)
@@ -116,31 +117,31 @@ public struct Vocabulary: Sendable, Equatable {
 
     /// The starter file written on first launch.
     public static let template = """
-    # DictionApp Vocabulary
+        # DictionApp Vocabulary
 
-    > Edit this file any time. DictionApp reloads it as soon as you save.
-    > One entry per line. Lines starting with > are notes, # are headings.
+        > Edit this file any time. DictionApp reloads it as soon as you save.
+        > One entry per line. Lines starting with > are notes, # are headings.
 
-    ## Words
+        ## Words
 
-    > Names, places, brands and terms, spelled exactly how you want them. Used in every app.
-    > If one still comes out wrong, add what it comes out as after a | and it's always swapped back:
-    > Anirudh | Anirud, Annie rude
+        > Names, places, brands and terms, spelled exactly how you want them. Used in every app.
+        > If one still comes out wrong, add what it comes out as after a | and it's always swapped back:
+        > Anirudh | Anirud, Annie rude
 
-    ## Slang
+        ## Slang
 
-    > Words you actually say. Only used in Casual apps (Messages).
-    > Short slang that sounds like a common word needs a swap to work, e.g.  fuh | for
-    > (that turns every "for" into "fuh" in Casual apps).
+        > Words you actually say. Only used in Casual apps (Messages).
+        > Short slang that sounds like a common word needs a swap to work, e.g.  fuh | for
+        > (that turns every "for" into "fuh" in Casual apps).
 
-    fuh
+        fuh
 
-    ## Replacements
+        ## Replacements
 
-    > Always swap one spelling for another, in every app. Write: heard -> written
-    > e.g.  gonna -> going to
+        > Always swap one spelling for another, in every app. Write: heard -> written
+        > e.g.  gonna -> going to
 
-    """
+        """
 }
 
 /// Applies `Vocabulary.replacements` as whole-word, case-insensitive swaps.
@@ -148,12 +149,17 @@ public struct VocabularyReplacer: Sendable {
     private let rules: [(regex: NSRegularExpression, template: String)]
 
     public init(_ replacements: [Vocabulary.Replacement]) {
-        rules = replacements
+        rules =
+            replacements
             .sorted { $0.from.count > $1.from.count }  // longest phrase first
             .compactMap { replacement in
-                let words = replacement.from.split(separator: " ").map { NSRegularExpression.escapedPattern(for: String($0)) }
+                let words = replacement.from.split(separator: " ").map {
+                    NSRegularExpression.escapedPattern(for: String($0))
+                }
                 let pattern = "(?<![\\p{L}\\p{N}'])" + words.joined(separator: "\\s+") + "(?![\\p{L}\\p{N}'])"
-                guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else { return nil }
+                guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else {
+                    return nil
+                }
                 return (regex, NSRegularExpression.escapedTemplate(for: replacement.to))
             }
     }
@@ -163,7 +169,8 @@ public struct VocabularyReplacer: Sendable {
     public func apply(_ text: String) -> String {
         rules.reduce(text) { result, rule in
             rule.regex.stringByReplacingMatches(
-                in: result, range: NSRange(location: 0, length: (result as NSString).length), withTemplate: rule.template
+                in: result, range: NSRange(location: 0, length: (result as NSString).length),
+                withTemplate: rule.template
             )
         }
     }
@@ -179,7 +186,8 @@ extension Vocabulary.Term {
             guard !text.isEmpty else { continue }
             let key = text.lowercased()
             if var existing = byKey[key] {
-                for alias in term.aliases where !existing.aliases.contains(where: { $0.caseInsensitiveCompare(alias) == .orderedSame }) {
+                for alias in term.aliases
+                where !existing.aliases.contains(where: { $0.caseInsensitiveCompare(alias) == .orderedSame }) {
                     existing.aliases.append(alias)
                 }
                 byKey[key] = existing

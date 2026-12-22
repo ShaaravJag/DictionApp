@@ -4,30 +4,31 @@ import Testing
 @Suite struct VocabularyTests {
     @Test func parsesSectionsAliasesAndReplacements() {
         let file = """
-        # My Vocabulary
-        stray line before any section
+            # My Vocabulary
+            stray line before any section
 
-        ## Words
-        > a note
-        Shaarav | Sharav, Shah rav
-        - Anirudh
-        Names, places and brands. Used everywhere.
+            ## Words
+            > a note
+            Shaarav | Sharav, Shah rav
+            - Anirudh
+            Names, places and brands. Used everywhere.
 
-        <!-- Priya
-        hidden -->
-        ## Slang
-        fuh
-        * bruh
+            <!-- Priya
+            hidden -->
+            ## Slang
+            fuh
+            * bruh
 
-        ## Replacements
-        gonna -> going to
-        not a replacement line
-        """
+            ## Replacements
+            gonna -> going to
+            not a replacement line
+            """
         let v = Vocabulary.parse(markdown: file)
-        #expect(v.words == [
-            Vocabulary.Term("Shaarav", aliases: ["Sharav", "Shah rav"]),
-            Vocabulary.Term("Anirudh"),
-        ])
+        #expect(
+            v.words == [
+                Vocabulary.Term("Shaarav", aliases: ["Sharav", "Shah rav"]),
+                Vocabulary.Term("Anirudh"),
+            ])
         #expect(v.slang == [Vocabulary.Term("fuh"), Vocabulary.Term("bruh")])
         #expect(v.replacements == [Vocabulary.Replacement(from: "gonna", to: "going to")])
     }
@@ -54,14 +55,15 @@ import Testing
     }
 
     @Test func aliasesBecomeSwapsAndSlangOnlyInCasual() {
-        let v = Vocabulary.parse(markdown: """
-        ## Words
-        Vihaan | Viven
-        ## Slang
-        fuh | for
-        ## Replacements
-        gonna -> going to
-        """)
+        let v = Vocabulary.parse(
+            markdown: """
+                ## Words
+                Vihaan | Viven
+                ## Slang
+                fuh | for
+                ## Replacements
+                gonna -> going to
+                """)
         let standard = VocabularyReplacer(v.textReplacements(casual: false))
         let casual = VocabularyReplacer(v.textReplacements(casual: true))
         #expect(standard.apply("Ask Viven for it, gonna be fine.") == "Ask Vihaan for it, going to be fine.")
@@ -81,12 +83,15 @@ import Testing
 
 @Suite struct BoostSwapTests {
     @Test func replacesOnlyTheWholeWord() {
-        #expect(ParakeetTranscriber.replacingFirst("Vihan", with: "Vihaan", in: "Can you ask Vihan to call me bait?")
-            == "Can you ask Vihaan to call me bait?")
-        #expect(ParakeetTranscriber.replacingFirst("Anirud", with: "Anirudh", in: "lunch with Anirud, and Anirudh's dog")
-            == "lunch with Anirudh, and Anirudh's dog")
-        #expect(ParakeetTranscriber.replacingFirst("Annie Rude", with: "Anirudh", in: "with Annie rude and Tejas")
-            == "with Anirudh and Tejas")
+        #expect(
+            ParakeetTranscriber.replacingFirst("Vihan", with: "Vihaan", in: "Can you ask Vihan to call me bait?")
+                == "Can you ask Vihaan to call me bait?")
+        #expect(
+            ParakeetTranscriber.replacingFirst("Anirud", with: "Anirudh", in: "lunch with Anirud, and Anirudh's dog")
+                == "lunch with Anirudh, and Anirudh's dog")
+        #expect(
+            ParakeetTranscriber.replacingFirst("Annie Rude", with: "Anirudh", in: "with Annie rude and Tejas")
+                == "with Anirudh and Tejas")
         #expect(ParakeetTranscriber.replacingFirst("ran", with: "Ram", in: "Rand ran home") == "Rand Ram home")
     }
 

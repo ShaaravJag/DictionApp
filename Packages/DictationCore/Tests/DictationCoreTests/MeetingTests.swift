@@ -98,10 +98,11 @@ import Testing
             line(6.5, 9, .them, "Yeah, loud and clear."),
         ]
         let cleaned = MeetingTranscript.clean(lines)
-        #expect(cleaned.map(\.text) == [
-            "Hey, thanks for jumping on. Can you hear me?",
-            "Yeah, loud and clear. Sounds good.",
-        ])
+        #expect(
+            cleaned.map(\.text) == [
+                "Hey, thanks for jumping on. Can you hear me?",
+                "Yeah, loud and clear. Sounds good.",
+            ])
         #expect(cleaned[0].end == 6)
     }
 

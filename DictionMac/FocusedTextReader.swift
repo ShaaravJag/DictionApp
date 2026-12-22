@@ -62,8 +62,10 @@ enum FocusedTextReader {
         let afterStart = selection.location + selection.length
         let afterLength = totalLength.map { max(0, min(charactersAfter, $0 - afterStart)) } ?? charactersAfter
 
-        var before = string(in: element, range: CFRange(location: beforeStart, length: selection.location - beforeStart))
-        var after = afterLength > 0 ? string(in: element, range: CFRange(location: afterStart, length: afterLength)) : ""
+        var before = string(
+            in: element, range: CFRange(location: beforeStart, length: selection.location - beforeStart))
+        var after =
+            afterLength > 0 ? string(in: element, range: CFRange(location: afterStart, length: afterLength)) : ""
 
         // Some apps don't support ranged reads: fall back to slicing the full value.
         if before == nil || after == nil, let value: String = copyAttribute(element, kAXValueAttribute) {
@@ -72,7 +74,8 @@ enum FocusedTextReader {
                 before = ns.substring(with: NSRange(location: beforeStart, length: selection.location - beforeStart))
             }
             if after == nil, afterStart <= ns.length {
-                after = ns.substring(with: NSRange(location: afterStart, length: min(charactersAfter, ns.length - afterStart)))
+                after = ns.substring(
+                    with: NSRange(location: afterStart, length: min(charactersAfter, ns.length - afterStart)))
             }
         }
 
@@ -121,7 +124,7 @@ enum ProperNouns {
     nonisolated(unsafe) private static var namesOnly: Set<String> = []
     nonisolated(unsafe) private static var allWords: Set<String>?
     nonisolated(unsafe) private static var custom: Set<String> = []
-    private static let lock = NSLock()      // guards the sets
+    private static let lock = NSLock()  // guards the sets
     private static let loadLock = NSLock()  // makes sure the word lists load once
 
     /// Loads the word lists in the background at launch (~0.2 s, a few MB).

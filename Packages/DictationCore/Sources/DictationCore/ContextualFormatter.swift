@@ -36,7 +36,9 @@ public struct ContextualFormatter: Sendable {
     static let sentenceEnders: Set<Character> = [".", "!", "?", "…"]
     static let bullets: Set<Character> = ["-", "•", "*", "–"]
     /// Punctuation that attaches to the previous word, so no space before it.
-    static let attachingPunctuation: Set<Character> = [",", ".", ";", ":", "!", "?", "…", ")", "]", "}", "\"", "”", "’"]
+    static let attachingPunctuation: Set<Character> = [
+        ",", ".", ";", ":", "!", "?", "…", ")", "]", "}", "\"", "”", "’",
+    ]
 
     /// - Parameter keepFinalPeriod: true when you said the final period out loud,
     ///   so it's kept even when inserting before existing text.
@@ -69,7 +71,8 @@ public struct ContextualFormatter: Sendable {
                 }
             }
             if (next.isLetter || next.isNumber || Self.openers.contains(next)),
-               let last = result.last, !last.isWhitespace {
+                let last = result.last, !last.isWhitespace
+            {
                 result += " "
             }
         }

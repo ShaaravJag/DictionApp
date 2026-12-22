@@ -18,8 +18,8 @@ enum DictationKeyRemapper {
 
     static func enable() {
         let json = """
-        {"UserKeyMapping":[{"HIDKeyboardModifierMappingSrc":\(dictationKeyUsage),"HIDKeyboardModifierMappingDst":\(f18Usage)}]}
-        """
+            {"UserKeyMapping":[{"HIDKeyboardModifierMappingSrc":\(dictationKeyUsage),"HIDKeyboardModifierMappingDst":\(f18Usage)}]}
+            """
         run(["property", "--set", json])
     }
 

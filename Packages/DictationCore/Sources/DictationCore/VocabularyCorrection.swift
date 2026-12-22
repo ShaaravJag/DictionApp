@@ -69,7 +69,8 @@ extension Vocabulary {
             let parts = body.split(separator: "|", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
             guard parts[0].caseInsensitiveCompare(meant) == .orderedSame else { continue }
 
-            var aliases = parts.count > 1
+            var aliases =
+                parts.count > 1
                 ? parts[1].split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
                 : []
             guard let alias, !aliases.contains(where: { $0.caseInsensitiveCompare(alias) == .orderedSame }) else {
@@ -101,13 +102,17 @@ extension Vocabulary {
         if heard.isEmpty || written.isEmpty { return "Fill in both boxes." }
         if heard.contains("->") || written.contains("->") { return "Neither box can contain ->" }
         if heard.contains("\n") || written.contains("\n") { return "Keep each box to one line." }
-        if heard.caseInsensitiveCompare(written) == .orderedSame && heard == written { return "Both boxes are the same." }
+        if heard.caseInsensitiveCompare(written) == .orderedSame && heard == written {
+            return "Both boxes are the same."
+        }
         return nil
     }
 
     /// Adds `heard -> written` under `## Replacements`. An existing line for the same `heard`
     /// (any case) gets its spelling updated instead. Everything else is left as it was.
-    public static func addingReplacement(heard rawHeard: String, written rawWritten: String, to markdown: String) -> String {
+    public static func addingReplacement(heard rawHeard: String, written rawWritten: String, to markdown: String)
+        -> String
+    {
         let heard = rawHeard.trimmingCharacters(in: .whitespacesAndNewlines)
         let written = rawWritten.trimmingCharacters(in: .whitespacesAndNewlines)
         let newLine = "\(heard) -> \(written)"
@@ -141,7 +146,7 @@ extension Vocabulary {
             guard !trimmed.hasPrefix(">"), !trimmed.hasPrefix("<!--") else { continue }
             let parts = trimmed.components(separatedBy: "->")
             guard parts.count == 2,
-                  parts[0].trimmingCharacters(in: .whitespaces).caseInsensitiveCompare(heard) == .orderedSame
+                parts[0].trimmingCharacters(in: .whitespaces).caseInsensitiveCompare(heard) == .orderedSame
             else { continue }
             if trimmed == newLine { return markdown }
             lines[i] = newLine

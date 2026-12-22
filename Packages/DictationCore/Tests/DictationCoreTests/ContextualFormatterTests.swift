@@ -72,6 +72,7 @@ import Testing
 @Suite struct OpeningQuoteSpacingTests {
     @Test func openingQuoteAfterSentenceGetsSpace() {
         let f = ContextualFormatter()
-        #expect(f.adapt("\"This is a quote.\"", to: InsertionContext(textBefore: "Very good.")) == " \"This is a quote.\"")
+        #expect(
+            f.adapt("\"This is a quote.\"", to: InsertionContext(textBefore: "Very good.")) == " \"This is a quote.\"")
     }
 }

@@ -142,9 +142,9 @@ private struct Parser {
 
     struct Cardinal {
         var value: Int
-        var end: Int          // token index after the last word used
+        var end: Int  // token index after the last word used
         var words: Int
-        var single: String?   // the word, when the number is a single word
+        var single: String?  // the word, when the number is a single word
     }
 
     /// "two hundred and five", "twenty-five", "a thousand". Stops where the words stop forming one
@@ -160,7 +160,9 @@ private struct Parser {
 
         // "a hundred", "a thousand"
         if word(at: k) == "a" {
-            guard let next = afterSpace(k + 1), let w = word(at: next), w == "hundred" || w == "thousand" else { return nil }
+            guard let next = afterSpace(k + 1), let w = word(at: next), w == "hundred" || w == "thousand" else {
+                return nil
+            }
             current = 1
             last = .unit
             words = 1
@@ -208,7 +210,8 @@ private struct Parser {
             } else if w == "and" {
                 // Only inside a number: "a hundred and five", "two thousand and six".
                 if last == .hundred || last == .thousand, let next = afterSpace(k + 1), let nw = word(at: next),
-                   Self.isNumberWord(nw), nw != "zero" {
+                    Self.isNumberWord(nw), nw != "zero"
+                {
                     last = .and
                 } else {
                     accepted = false
@@ -272,7 +275,8 @@ private struct Parser {
         let next = tokens[end]
         if next.text == "\n" { return "." }
         if next.kind == .space, end + 1 < tokens.count, tokens[end + 1].kind == .word,
-           tokens[end + 1].text.first?.isUppercase == true {
+            tokens[end + 1].text.first?.isUppercase == true
+        {
             return "."
         }
         return ""
@@ -293,14 +297,16 @@ private struct Parser {
                 return (time + mer.text + sentencePeriod(dotted: mer.dotted, end: mer.end), mer.end)
             }
             if let mins, let before = word(at: i - 2), tokens[i - 1].kind == .space,
-               Self.timePrepositions.contains(before) {
+                Self.timePrepositions.contains(before)
+            {
                 return ("\(c.value):\(mins.text)", mins.end)
             }
         }
 
         // "five fifty dollars" -> $5.50 (not "three fifty dollar bills")
         if (1...99).contains(c.value), let s = afterSpace(c.end), let cents = cardinal(at: s),
-           (10...99).contains(cents.value), let d = afterSpace(cents.end), word(at: d) == "dollars" {
+            (10...99).contains(cents.value), let d = afterSpace(cents.end), word(at: d) == "dollars"
+        {
             return ("$\(c.value).\(cents.value)", d + 1)
         }
 
@@ -358,10 +364,14 @@ private struct Parser {
         if w == "dollars" || w == "dollar" {
             if allowCents, let a = afterSpace(s + 1), word(at: a) == "and", let n = afterSpace(a + 1) {
                 var cents: (value: Int, end: Int)?
-                if let c = cardinal(at: n) { cents = (c.value, c.end) }
-                else if tokens[n].kind == .digits, let v = Int(tokens[n].text) { cents = (v, n + 1) }
+                if let c = cardinal(at: n) {
+                    cents = (c.value, c.end)
+                } else if tokens[n].kind == .digits, let v = Int(tokens[n].text) {
+                    cents = (v, n + 1)
+                }
                 if let cents, (1...99).contains(cents.value), let cw = afterSpace(cents.end),
-                   let unit = word(at: cw), unit == "cents" || unit == "cent" {
+                    let unit = word(at: cw), unit == "cents" || unit == "cent"
+                {
                     return ("$\(number).\(String(format: "%02d", cents.value))", cw + 1)
                 }
             }
@@ -435,7 +445,8 @@ private struct Parser {
             let token = tokens[i]
             if token.kind == .word || token.kind == .digits {
                 // "six one" -> the "one" follows another number.
-                let previousIsNumber = i >= 2 && tokens[i - 1].kind == .space
+                let previousIsNumber =
+                    i >= 2 && tokens[i - 1].kind == .space
                     && (lastNumberEnd == i - 1 || tokens[i - 2].kind == .digits)
                 if let (text, end) = phrase(at: i, previousIsNumber: previousIsNumber) {
                     out += text

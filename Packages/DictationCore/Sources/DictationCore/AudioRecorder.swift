@@ -54,16 +54,16 @@ public final class AudioRecorder: @unchecked Sendable {
 
         let engine = AVAudioEngine()
         let input = engine.inputNode
-#if os(macOS)
-        usedDeviceName = AudioDevices.defaultInputName()
-        if let deviceUID, var device = AudioDevices.deviceID(forUID: deviceUID), let unit = input.audioUnit {
-            let status = AudioUnitSetProperty(
-                unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0,
-                &device, UInt32(MemoryLayout<AudioDeviceID>.size)
-            )
-            if status == noErr { usedDeviceName = AudioDevices.name(of: device) }
-        }
-#endif
+        #if os(macOS)
+            usedDeviceName = AudioDevices.defaultInputName()
+            if let deviceUID, var device = AudioDevices.deviceID(forUID: deviceUID), let unit = input.audioUnit {
+                let status = AudioUnitSetProperty(
+                    unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0,
+                    &device, UInt32(MemoryLayout<AudioDeviceID>.size)
+                )
+                if status == noErr { usedDeviceName = AudioDevices.name(of: device) }
+            }
+        #endif
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else {
             throw RecorderError.noInputDevice

@@ -27,9 +27,9 @@ public enum VocabularyBoost: Sendable {
 
 /// Which Parakeet checkpoint to run. All run on the Apple Neural Engine.
 public enum ParakeetModel: String, CaseIterable, Sendable, Identifiable {
-    case ultra       // multilingual, most accurate (default)
-    case v3          // multilingual, original
-    case v2          // English-only, high recall
+    case ultra  // multilingual, most accurate (default)
+    case v3  // multilingual, original
+    case v2  // English-only, high recall
     case bark3Clean  // English-only, drops fillers / false starts itself
 
     public var id: String { rawValue }
@@ -106,7 +106,9 @@ public actor ParakeetTranscriber: Transcriber {
         // Warm-up so the first real dictation doesn't pay CoreML's compile cost.
         let silence = RecordedAudio(samples: [Float](repeating: 0, count: 16_000), sampleRate: 16_000)
         _ = try? await transcribe(silence)
-        log.info("Parakeet \(self.model.rawValue, privacy: .public) ready in \(Date().timeIntervalSince(start), format: .fixed(precision: 2))s")
+        log.info(
+            "Parakeet \(self.model.rawValue, privacy: .public) ready in \(Date().timeIntervalSince(start), format: .fixed(precision: 2))s"
+        )
     }
 
     /// Sets the terms to listen for. Downloads the small CTC model (~100 MB)
@@ -141,7 +143,9 @@ public actor ParakeetTranscriber: Transcriber {
             guard generation == vocabularyGeneration else { return }
             standardBoost = standardSession
             casualBoost = casualSession
-            log.info("Vocabulary ready: \(standardTerms.count) terms (+\(casualTerms.count - standardTerms.count) casual) in \(Date().timeIntervalSince(start), format: .fixed(precision: 2))s")
+            log.info(
+                "Vocabulary ready: \(standardTerms.count) terms (+\(casualTerms.count - standardTerms.count) casual) in \(Date().timeIntervalSince(start), format: .fixed(precision: 2))s"
+            )
         } catch {
             log.error("Vocabulary boosting unavailable: \(error.localizedDescription, privacy: .public)")
         }
@@ -155,11 +159,11 @@ public actor ParakeetTranscriber: Transcriber {
         return try await VocabularyBoostingSession(vocabulary: context, ctcModels: ctc, thresholds: boostThresholds)
     }
 
-
     public func transcribe(_ audio: RecordedAudio, boost: VocabularyBoost) async throws -> String {
         guard let manager else { throw TranscriberError.notReady }
 
-        var samples = audio.sampleRate == 16_000
+        var samples =
+            audio.sampleRate == 16_000
             ? audio.samples
             : try converter.resample(audio.samples, from: audio.sampleRate)
 
@@ -175,12 +179,12 @@ public actor ParakeetTranscriber: Transcriber {
 
         let session = boost == .casual ? casualBoost : standardBoost
         guard let session, let timings = result.tokenTimings, !timings.isEmpty,
-              session.hasCTCRescoringCandidates(text: result.text, tokenTimings: timings)
+            session.hasCTCRescoringCandidates(text: result.text, tokenTimings: timings)
         else { return result.text }
 
         let start = Date()
         guard let rescored = await session.rescore(text: result.text, tokenTimings: timings, audioSamples: samples),
-              rescored.wasModified
+            rescored.wasModified
         else { return result.text }
 
         // Keep only swaps away from words the dictionary doesn't know.
@@ -194,7 +198,9 @@ public actor ParakeetTranscriber: Transcriber {
                 accepted.append((swap.originalWord, to))
             }
         }
-        log.info("Vocabulary: \(accepted.count) swap(s), \(blocked) blocked, in \(Date().timeIntervalSince(start), format: .fixed(precision: 3))s")
+        log.info(
+            "Vocabulary: \(accepted.count) swap(s), \(blocked) blocked, in \(Date().timeIntervalSince(start), format: .fixed(precision: 3))s"
+        )
         if blocked == 0 { return rescored.text }
         return accepted.reduce(result.text) { Self.replacingFirst($1.from, with: $1.to, in: $0) }
     }
@@ -215,10 +221,12 @@ public actor ParakeetTranscriber: Transcriber {
     static func replacingFirst(_ from: String, with to: String, in text: String) -> String {
         let fromWords = words(from), toWords = words(to)
         guard !fromWords.isEmpty, !toWords.isEmpty else { return text }
-        let pattern = "(?<![\\p{L}\\p{N}])" + fromWords.map(NSRegularExpression.escapedPattern(for:)).joined(separator: "[\\s,.-]+")
+        let pattern =
+            "(?<![\\p{L}\\p{N}])"
+            + fromWords.map(NSRegularExpression.escapedPattern(for:)).joined(separator: "[\\s,.-]+")
             + "(?![\\p{L}\\p{N}])"
         guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]),
-              let match = regex.firstMatch(in: text, range: NSRange(location: 0, length: (text as NSString).length))
+            let match = regex.firstMatch(in: text, range: NSRange(location: 0, length: (text as NSString).length))
         else { return text }
         return (text as NSString).replacingCharacters(in: match.range, with: toWords.joined(separator: " "))
     }

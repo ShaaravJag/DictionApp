@@ -35,7 +35,8 @@ final class TextInserter {
 
     func remembered(for snapshot: FocusedTextReader.Snapshot) -> InsertionContext? {
         guard let last = lastInsertion, let pid = snapshot.pid, last.pid == pid,
-              Date().timeIntervalSince(last.date) < Self.memoryLifetime else { return nil }
+            Date().timeIntervalSince(last.date) < Self.memoryLifetime
+        else { return nil }
         if let a = last.element, let b = snapshot.element, !CFEqual(a, b) { return nil }
         return InsertionContext(textBefore: last.text, textAfter: nil)
     }

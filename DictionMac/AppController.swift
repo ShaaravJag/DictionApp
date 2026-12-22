@@ -109,7 +109,8 @@ final class AppController: ObservableObject {
     private func trackFrontmostApp() {
         let update: (NSRunningApplication?) -> Void = { [weak self] app in
             guard let self, let app, let bundleID = app.bundleIdentifier,
-                  bundleID != Bundle.main.bundleIdentifier else { return }
+                bundleID != Bundle.main.bundleIdentifier
+            else { return }
             self.currentApp = AppInfo(bundleID: bundleID, name: app.localizedName ?? Self.appName(for: bundleID))
         }
         update(NSWorkspace.shared.frontmostApplication)
@@ -159,7 +160,8 @@ final class AppController: ObservableObject {
         NSApp.activate()
         let alert = NSAlert()
         alert.messageText = kind == .name ? "Fix a Name" : "Fix a Word"
-        var info = kind == .name
+        var info =
+            kind == .name
             ? "Type what DictionApp wrote and the name you meant. It's corrected from your next dictation on, in every app."
             : "Paste the wrong word or phrase and how it should be spelled. It's swapped from your next dictation on, in every app."
         if let lastTranscript {
@@ -190,7 +192,8 @@ final class AppController: ObservableObject {
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         let newHeard = heardField.stringValue, newMeant = meantField.stringValue
 
-        let problem = kind == .name
+        let problem =
+            kind == .name
             ? Vocabulary.correctionProblem(heard: newHeard, meant: newMeant)
             : Vocabulary.replacementProblem(heard: newHeard, written: newMeant)
         if let problem {
@@ -357,7 +360,8 @@ final class AppController: ObservableObject {
             MainActor.assumeIsolated {
                 guard let self, let meeting = self.meeting else { return }
                 self.meetingElapsed = meeting.elapsed
-                self.meetingMissingComputerAudio = meeting.wantsComputerAudio
+                self.meetingMissingComputerAudio =
+                    meeting.wantsComputerAudio
                     && (!meeting.capturesComputerAudio || (meeting.elapsed > 20 && !meeting.hasHeardComputerAudio))
             }
         }
@@ -693,7 +697,8 @@ final class AppController: ObservableObject {
         )
         let boost: VocabularyBoost = style == .casual ? .casual : .standard
         let replacer = style == .casual ? casualReplacer : standardReplacer
-        let contextual = smartSpacing
+        let contextual =
+            smartSpacing
             ? ContextualFormatter(adjustsCapitalization: style.adjustsCapitalization, isProperNoun: isProperNoun)
             : nil
         let started = Date()
@@ -716,12 +721,15 @@ final class AppController: ObservableObject {
                     } else if snapshot.context.isUnknown {
                         source = "unknown"
                     }
-                    text = contextual.adapt(text, to: snapshot.context, keepFinalPeriod: formatted.endsWithSpokenPunctuation)
+                    text = contextual.adapt(
+                        text, to: snapshot.context, keepFinalPeriod: formatted.endsWithSpokenPunctuation)
                     logger.info("Insertion context from \(source, privacy: .public)")
                 }
                 let elapsed = Date().timeIntervalSince(started)
                 lastTiming = String(format: "%.1fs audio → %.2fs to text", audio.duration, elapsed)
-                logger.info("Transcribed \(audio.duration, format: .fixed(precision: 1))s in \(elapsed, format: .fixed(precision: 2))s")
+                logger.info(
+                    "Transcribed \(audio.duration, format: .fixed(precision: 1))s in \(elapsed, format: .fixed(precision: 2))s"
+                )
 
                 if !text.isEmpty {
                     lastTranscript = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -805,7 +813,9 @@ final class AppController: ObservableObject {
         case .transcribing: return "ellipsis.circle"
         case .loadingModel: return "arrow.down.circle"
         case .error: return "exclamationmark.triangle"
-        case .idle: return accessibilityGranted && microphoneGranted && !dictationKeyBlocked ? "waveform" : "exclamationmark.triangle"
+        case .idle:
+            return accessibilityGranted && microphoneGranted && !dictationKeyBlocked
+                ? "waveform" : "exclamationmark.triangle"
         }
     }
 }

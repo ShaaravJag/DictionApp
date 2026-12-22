@@ -4,8 +4,8 @@ import CoreGraphics
 
 /// The key you hold to dictate.
 enum HotkeyTrigger: String, CaseIterable, Identifiable {
-    case dictationKey   // the 🎤 key (F5 row), remapped to F18 by DictationKeyRemapper
-    case fn             // Fn / Globe
+    case dictationKey  // the 🎤 key (F5 row), remapped to F18 by DictationKeyRemapper
+    case fn  // Fn / Globe
     case rightOption
     case rightCommand
 
@@ -89,14 +89,16 @@ final class HotkeyMonitor {
             return monitor.handle(type: type, event: event)
         }
 
-        guard let tap = CGEvent.tapCreate(
-            tap: .cgSessionEventTap,
-            place: .headInsertEventTap,
-            options: .defaultTap,
-            eventsOfInterest: mask,
-            callback: callback,
-            userInfo: Unmanaged.passUnretained(self).toOpaque()
-        ) else {
+        guard
+            let tap = CGEvent.tapCreate(
+                tap: .cgSessionEventTap,
+                place: .headInsertEventTap,
+                options: .defaultTap,
+                eventsOfInterest: mask,
+                callback: callback,
+                userInfo: Unmanaged.passUnretained(self).toOpaque()
+            )
+        else {
             return false
         }
 
@@ -145,7 +147,7 @@ final class HotkeyMonitor {
                 isDown = false
                 onRelease?()
             }
-            return nil // swallow: F18 should never reach other apps
+            return nil  // swallow: F18 should never reach other apps
         }
 
         if trigger.isModifier, type == .flagsChanged, keyCode == trigger.keyCode {

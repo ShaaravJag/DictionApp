@@ -24,7 +24,8 @@ struct TranscriberIntegrationTests {
         let text = TextFormatter().format(raw)
 
         print("E2E model load: \(String(format: "%.2f", loadTime))s")
-        print("E2E audio: \(String(format: "%.1f", audio.duration))s, transcribed in \(String(format: "%.3f", elapsed))s")
+        print(
+            "E2E audio: \(String(format: "%.1f", audio.duration))s, transcribed in \(String(format: "%.3f", elapsed))s")
         print("E2E text: \(text)")
 
         let lower = text.lowercased()
@@ -90,7 +91,8 @@ struct TranscriberIntegrationTests {
             casual: [Vocabulary.Term("Vihaan", aliases: ["Viven"]), Vocabulary.Term("fuh")]
         )
 
-        let vihaan = try await transcriber.transcribe(try synthesize("Can you ask Vihaan to call me back?"), boost: .standard)
+        let vihaan = try await transcriber.transcribe(
+            try synthesize("Can you ask Vihaan to call me back?"), boost: .standard)
         print("E2E alias: \(vihaan)")
         #expect(vihaan.contains("Vihaan"))
 
@@ -136,29 +138,34 @@ struct TranscriberIntegrationTests {
     /// With hundreds of contact names, ordinary words must not turn into names
     /// ("coding" -> "Romal"), while names still get fixed.
     @Test func manyNamesDontReplaceCommonWords() async throws {
-        let firsts = ["Aarav", "Vivaan", "Aditya", "Vihaan", "Arjun", "Sai", "Reyansh", "Ayaan", "Krishna", "Ishaan",
-                      "Shaurya", "Atharv", "Advik", "Pranav", "Advaith", "Aaryan", "Dhruv", "Kabir", "Ritvik", "Aarush",
-                      "Kian", "Darsh", "Veer", "Rudra", "Yuvan", "Anirudh", "Tejas", "Rishabh", "Shaarav", "Romal",
-                      "Bhavin", "Eshaan", "Monish", "Pratham", "Keerat", "Mohit", "Adil", "Saanvi", "Aanya", "Aadhya",
-                      "Aaradhya", "Ananya", "Pari", "Anika", "Navya", "Angel", "Diya", "Myra", "Sara", "Ira",
-                      "Ahana", "Anvi", "Prisha", "Riya", "Aarohi", "Anaya", "Akshara", "Eva", "Shanaya", "Kyra",
-                      "Siya", "Priyanka", "Nikhil", "Rohan", "Karthik", "Varun", "Siddharth", "Harsha", "Kavya", "Meera",
-                      "Tanvi", "Ishita", "Neha", "Pooja", "Sneha", "Deepak", "Suresh", "Ramesh", "Lakshmi", "Gowri",
-                      "Hemant", "Jatin", "Kunal", "Lalit", "Manav", "Naveen", "Omkar", "Parth", "Raghav", "Sahil",
-                      "Tarun", "Uday", "Vikram", "Yash", "Zubin", "Bhuvan", "Chetan", "Dev", "Gaurav", "Hrithik"]
-        let lasts = ["Sharma", "Patel", "Reddy", "Iyer", "Nair", "Menon", "Rao", "Gupta", "Joshi", "Kulkarni",
-                     "Desai", "Mehta", "Shah", "Pillai", "Chopra", "Kapoor", "Malhotra", "Bhat", "Hegde", "Jagadeesh",
-                     "Srinivasan", "Venkatesh", "Subramanian", "Krishnan", "Raman", "Natarajan", "Chandran", "Gopal",
-                     "Mukherjee", "Banerjee", "Chatterjee", "Das", "Bose", "Sen", "Ghosh", "Dutta", "Agarwal", "Bansal",
-                     "Goyal", "Mittal", "Saxena", "Tiwari", "Pandey", "Mishra", "Dubey", "Yadav", "Chauhan", "Rathore",
-                     "Thakur", "Sodhi", "Gill", "Sandhu", "Dhillon", "Grewal", "Bajwa", "Ahluwalia", "Bedi", "Kohli",
-                     "Arora", "Khanna", "Sethi", "Tandon", "Bhatia", "Anand", "Wadhwa", "Puri", "Talwar", "Vohra",
-                     "Ranganathan", "Balakrishnan", "Ramaswamy", "Sundaram", "Shetty", "Kamath", "Pai", "Prabhu",
-                     "Naik", "Gowda", "Hiremath", "Patil", "Pawar", "Jadhav", "Shinde", "Bhosale", "Deshmukh",
-                     "Kale", "Gokhale", "Apte", "Ranade", "Phadke", "Karve", "Tilak", "Godbole", "Bapat", "Lele",
-                     "Oak", "Paranjpe", "Sathe", "Vaidya", "Dixit"]
-        let known = Set(((try? String(contentsOfFile: "/usr/share/dict/web2", encoding: .utf8)) ?? "")
-            .split(separator: "\n").map { $0.lowercased() })
+        let firsts = [
+            "Aarav", "Vivaan", "Aditya", "Vihaan", "Arjun", "Sai", "Reyansh", "Ayaan", "Krishna", "Ishaan",
+            "Shaurya", "Atharv", "Advik", "Pranav", "Advaith", "Aaryan", "Dhruv", "Kabir", "Ritvik", "Aarush",
+            "Kian", "Darsh", "Veer", "Rudra", "Yuvan", "Anirudh", "Tejas", "Rishabh", "Shaarav", "Romal",
+            "Bhavin", "Eshaan", "Monish", "Pratham", "Keerat", "Mohit", "Adil", "Saanvi", "Aanya", "Aadhya",
+            "Aaradhya", "Ananya", "Pari", "Anika", "Navya", "Angel", "Diya", "Myra", "Sara", "Ira",
+            "Ahana", "Anvi", "Prisha", "Riya", "Aarohi", "Anaya", "Akshara", "Eva", "Shanaya", "Kyra",
+            "Siya", "Priyanka", "Nikhil", "Rohan", "Karthik", "Varun", "Siddharth", "Harsha", "Kavya", "Meera",
+            "Tanvi", "Ishita", "Neha", "Pooja", "Sneha", "Deepak", "Suresh", "Ramesh", "Lakshmi", "Gowri",
+            "Hemant", "Jatin", "Kunal", "Lalit", "Manav", "Naveen", "Omkar", "Parth", "Raghav", "Sahil",
+            "Tarun", "Uday", "Vikram", "Yash", "Zubin", "Bhuvan", "Chetan", "Dev", "Gaurav", "Hrithik",
+        ]
+        let lasts = [
+            "Sharma", "Patel", "Reddy", "Iyer", "Nair", "Menon", "Rao", "Gupta", "Joshi", "Kulkarni",
+            "Desai", "Mehta", "Shah", "Pillai", "Chopra", "Kapoor", "Malhotra", "Bhat", "Hegde", "Jagadeesh",
+            "Srinivasan", "Venkatesh", "Subramanian", "Krishnan", "Raman", "Natarajan", "Chandran", "Gopal",
+            "Mukherjee", "Banerjee", "Chatterjee", "Das", "Bose", "Sen", "Ghosh", "Dutta", "Agarwal", "Bansal",
+            "Goyal", "Mittal", "Saxena", "Tiwari", "Pandey", "Mishra", "Dubey", "Yadav", "Chauhan", "Rathore",
+            "Thakur", "Sodhi", "Gill", "Sandhu", "Dhillon", "Grewal", "Bajwa", "Ahluwalia", "Bedi", "Kohli",
+            "Arora", "Khanna", "Sethi", "Tandon", "Bhatia", "Anand", "Wadhwa", "Puri", "Talwar", "Vohra",
+            "Ranganathan", "Balakrishnan", "Ramaswamy", "Sundaram", "Shetty", "Kamath", "Pai", "Prabhu",
+            "Naik", "Gowda", "Hiremath", "Patil", "Pawar", "Jadhav", "Shinde", "Bhosale", "Deshmukh",
+            "Kale", "Gokhale", "Apte", "Ranade", "Phadke", "Karve", "Tilak", "Godbole", "Bapat", "Lele",
+            "Oak", "Paranjpe", "Sathe", "Vaidya", "Dixit",
+        ]
+        let known = Set(
+            ((try? String(contentsOfFile: "/usr/share/dict/web2", encoding: .utf8)) ?? "")
+                .split(separator: "\n").map { $0.lowercased() })
         let names = (firsts + lasts).filter { !known.contains($0.lowercased()) }.map { Vocabulary.Term($0) }
         print("E2E vocabulary size: \(names.count)")
 
@@ -188,9 +195,16 @@ struct TranscriberIntegrationTests {
             "Can you ask Vihaan to call me back?",
             "Text Rishabh the address.",
         ]
-        let inflected: Set<String> = ["coding", "grabbing", "honestly", "chilling", "meeting", "driving", "running", "i've", "i'm", "don't", "that's", "who's", "i'll"]
-        let isCommonWord: ParakeetTranscriber.CommonWordCheck = { known.contains($0.lowercased()) || inflected.contains($0.lowercased()) }
-        let voices: [(String?, Int?)] = [(nil, nil), ("Aman", nil), ("Aman", 240), ("Daniel (English (UK))", 230), ("Flo (English (US))", nil)]
+        let inflected: Set<String> = [
+            "coding", "grabbing", "honestly", "chilling", "meeting", "driving", "running", "i've", "i'm", "don't",
+            "that's", "who's", "i'll",
+        ]
+        let isCommonWord: ParakeetTranscriber.CommonWordCheck = {
+            known.contains($0.lowercased()) || inflected.contains($0.lowercased())
+        }
+        let voices: [(String?, Int?)] = [
+            (nil, nil), ("Aman", nil), ("Aman", 240), ("Daniel (English (UK))", 230), ("Flo (English (US))", nil),
+        ]
 
         var audio: [String: RecordedAudio] = [:]
         var plain: [String: String] = [:]
@@ -206,8 +220,10 @@ struct TranscriberIntegrationTests {
         let everydayKeys = audio.keys.filter { key in everyday.contains { key.hasSuffix(": " + $0) } }.sorted()
         let nameKeys = audio.keys.filter { key in withNames.contains { key.hasSuffix(": " + $0) } }.sorted()
 
-        for (label, thresholds, guarded) in [("recall", VocabularyBoostingSession.Thresholds.recall, false),
-                                              ("recall+guard", .recall, true)] {
+        for (label, thresholds, guarded) in [
+            ("recall", VocabularyBoostingSession.Thresholds.recall, false),
+            ("recall+guard", .recall, true),
+        ] {
             let transcriber = ParakeetTranscriber(model: .ultra, boostThresholds: thresholds)
             try await transcriber.prepare { _ in }
             await transcriber.setCommonWordCheck(guarded ? isCommonWord : nil)
@@ -220,7 +236,11 @@ struct TranscriberIntegrationTests {
                 // Count it as broken only if a real word was lost (a misheard non-word may still change).
                 var remaining = ParakeetTranscriber.words(after).map { $0.lowercased() }
                 for word in ParakeetTranscriber.words(plain[key]!).map({ $0.lowercased() }) {
-                    if let i = remaining.firstIndex(of: word) { remaining.remove(at: i) } else if await isCommonWord(word) { broken += 1; break }
+                    if let i = remaining.firstIndex(of: word) {
+                        remaining.remove(at: i)
+                    } else if await isCommonWord(word) {
+                        broken += 1; break
+                    }
                 }
             }
             for key in nameKeys {
@@ -230,7 +250,9 @@ struct TranscriberIntegrationTests {
                 }
                 if after != plain[key] { print("E2E [\(label)] names: \(plain[key]!) -> \(after)") }
             }
-            print("E2E [\(label)] everyday sentences with a real word replaced: \(broken) of \(everydayKeys.count); names fixed: \(fixed) of \(missed)")
+            print(
+                "E2E [\(label)] everyday sentences with a real word replaced: \(broken) of \(everydayKeys.count); names fixed: \(fixed) of \(missed)"
+            )
             if guarded { #expect(broken == 0) }
         }
     }
@@ -245,7 +267,8 @@ struct TranscriberIntegrationTests {
         func quiet(_ seconds: Double) -> [Float] { [Float](repeating: 0, count: Int(seconds * rate)) }
 
         let mine = RecordedAudio(samples: a.samples + quiet(b.duration + 1.6) + c.samples + quiet(2), sampleRate: rate)
-        let theirs = RecordedAudio(samples: quiet(a.duration + 0.8) + b.samples + quiet(c.duration + 3), sampleRate: b.sampleRate)
+        let theirs = RecordedAudio(
+            samples: quiet(a.duration + 0.8) + b.samples + quiet(c.duration + 3), sampleRate: b.sampleRate)
 
         let transcriber = ParakeetTranscriber(model: .ultra)
         try await transcriber.prepare { _ in }
@@ -258,12 +281,14 @@ struct TranscriberIntegrationTests {
             var i = 0
             while i < audio.samples.count {
                 let end = min(audio.samples.count, i + chunk)
-                segments += segmenter.append(RecordedAudio(samples: Array(audio.samples[i..<end]), sampleRate: audio.sampleRate))
+                segments += segmenter.append(
+                    RecordedAudio(samples: Array(audio.samples[i..<end]), sampleRate: audio.sampleRate))
                 i = end
             }
             segments += segmenter.flush()
             for segment in segments {
-                let text = TextFormatter(spokenPunctuation: false).format(try await transcriber.transcribe(segment.audio))
+                let text = TextFormatter(spokenPunctuation: false).format(
+                    try await transcriber.transcribe(segment.audio))
                 lines.append(MeetingLine(start: segment.start, end: segment.end, speaker: speaker, text: text))
             }
         }
@@ -280,11 +305,13 @@ struct TranscriberIntegrationTests {
     }
 
     private func synthesize(_ sentence: String, voice: String? = nil, rate: Int? = nil) throws -> RecordedAudio {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("dictation-e2e-\(UUID().uuidString).aiff")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(
+            "dictation-e2e-\(UUID().uuidString).aiff")
         defer { try? FileManager.default.removeItem(at: url) }
         let say = Process()
         say.executableURL = URL(fileURLWithPath: "/usr/bin/say")
-        say.arguments = ["-o", url.path] + (voice.map { ["-v", $0] } ?? []) + (rate.map { ["-r", "\($0)"] } ?? []) + [sentence]
+        say.arguments =
+            ["-o", url.path] + (voice.map { ["-v", $0] } ?? []) + (rate.map { ["-r", "\($0)"] } ?? []) + [sentence]
         try say.run()
         say.waitUntilExit()
 

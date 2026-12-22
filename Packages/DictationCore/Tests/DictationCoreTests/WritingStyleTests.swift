@@ -3,8 +3,9 @@ import Testing
 
 @Suite struct WritingStyleTests {
     @Test func casualLowercasesEverythingButAcronyms() {
-        #expect(WritingStyle.casual.apply("Hey Sarah, I think the NBA game is at 5.")
-            == "hey sarah, i think the NBA game is at 5")
+        #expect(
+            WritingStyle.casual.apply("Hey Sarah, I think the NBA game is at 5.")
+                == "hey sarah, i think the NBA game is at 5")
         #expect(WritingStyle.casual.apply("I'm on my way. ASAP.") == "i'm on my way. ASAP")
     }
 

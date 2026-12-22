@@ -42,7 +42,8 @@ public enum MeetingTranscript {
         var merged: [MeetingLine] = []
         for line in sorted {
             if var last = merged.last, last.speaker == line.speaker,
-               line.start - last.end < mergeGap, line.end - last.start <= maxParagraph {
+                line.start - last.end < mergeGap, line.end - last.start <= maxParagraph
+            {
                 last.text += " " + line.text
                 last.end = max(last.end, line.end)
                 merged[merged.count - 1] = last

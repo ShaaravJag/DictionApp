@@ -60,9 +60,10 @@ import Testing
         var file = Vocabulary.addingReplacement(heard: "kool", written: "cool", to: Vocabulary.template)
         file = Vocabulary.addingReplacement(heard: "Kool", written: "kewl", to: file)
         file = Vocabulary.addingReplacement(heard: "rn", written: "right now", to: file)
-        #expect(Vocabulary.parse(markdown: file).replacements == [
-            .init(from: "Kool", to: "kewl"), .init(from: "rn", to: "right now"),
-        ])
+        #expect(
+            Vocabulary.parse(markdown: file).replacements == [
+                .init(from: "Kool", to: "kewl"), .init(from: "rn", to: "right now"),
+            ])
         #expect(Vocabulary.addingReplacement(heard: "rn", written: "right now", to: file) == file)
     }
 

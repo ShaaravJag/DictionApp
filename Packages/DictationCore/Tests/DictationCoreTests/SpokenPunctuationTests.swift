@@ -40,8 +40,9 @@ import Testing
     }
 
     @Test func parentheses() {
-        #expect(formatter.format("Bring snacks open paren chips or fruit close paren please.")
-            == "Bring snacks (chips or fruit) please.")
+        #expect(
+            formatter.format("Bring snacks open paren chips or fruit close paren please.")
+                == "Bring snacks (chips or fruit) please.")
     }
 
     @Test func commaLowercasesWrongCapitalButKeepsNames() {
@@ -77,7 +78,9 @@ import Testing
     }
 
     @Test func colinHeardForColonBeforeLineBreak() {
-        #expect(formatter.format("Dear Sam, Colin. New paragraph. Thanks for the update!") == "Dear Sam:\n\nThanks for the update!")
+        #expect(
+            formatter.format("Dear Sam, Colin. New paragraph. Thanks for the update!")
+                == "Dear Sam:\n\nThanks for the update!")
         #expect(formatter.format("Here's the list, Colin.") == "Here's the list:")
     }
 

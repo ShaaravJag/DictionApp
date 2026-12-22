@@ -13,10 +13,10 @@ public struct SpokenPunctuation: Sendable {
     }
 
     enum Kind {
-        case trailing   // , . ? ! : ; …  attach to the previous word, space after
-        case opening    // " ( [          space before, attach to the next word
-        case closing    // " ) ]          attach to the previous word, space after
-        case joining    // —              attaches on both sides
+        case trailing  // , . ? ! : ; …  attach to the previous word, space after
+        case opening  // " ( [          space before, attach to the next word
+        case closing  // " ) ]          attach to the previous word, space after
+        case joining  // —              attaches on both sides
         case lineBreak  // \n or \n\n
     }
 
@@ -60,21 +60,31 @@ public struct SpokenPunctuation: Sendable {
         Command(phrases: ["question mark"], symbol: "?", kind: .trailing, next: .capitalize),
         Command(phrases: ["exclamation point", "exclamation mark"], symbol: "!", kind: .trailing, next: .capitalize),
         Command(phrases: ["full stop"], symbol: ".", kind: .trailing, next: .capitalize),
-        Command(phrases: ["period"], symbol: ".", kind: .trailing, next: .capitalize,
-                literalAfter: periodModifiers, literalBefore: ["of", "in", "when", "where", "during", "is", "was"]),
+        Command(
+            phrases: ["period"], symbol: ".", kind: .trailing, next: .capitalize,
+            literalAfter: periodModifiers, literalBefore: ["of", "in", "when", "where", "during", "is", "was"]),
         Command(phrases: ["semicolon", "semi colon"], symbol: ";", kind: .trailing, next: .lowercase),
-        Command(phrases: ["colon"], symbol: ":", kind: .trailing, next: .leave,
-                literalAfter: periodModifiers, literalBefore: ["cancer", "health"]),
+        Command(
+            phrases: ["colon"], symbol: ":", kind: .trailing, next: .leave,
+            literalAfter: periodModifiers, literalBefore: ["cancer", "health"]),
         Command(phrases: ["colin"], symbol: ":", kind: .trailing, next: .leave, onlyBeforeBreakOrEnd: true),
         Command(phrases: ["comma"], symbol: ",", kind: .trailing, next: .lowercase),
         Command(phrases: ["dot dot dot", "ellipsis"], symbol: "…", kind: .trailing, next: .leave),
         Command(phrases: ["em dash"], symbol: "—", kind: .joining, next: .leave),
-        Command(phrases: ["open quote", "open quotes", "begin quote", "start quote"], symbol: "\"", kind: .opening, next: .leave),
-        Command(phrases: ["close quote", "close quotes", "end quote", "end quotes"], symbol: "\"", kind: .closing, next: .leave),
+        Command(
+            phrases: ["open quote", "open quotes", "begin quote", "start quote"], symbol: "\"", kind: .opening,
+            next: .leave),
+        Command(
+            phrases: ["close quote", "close quotes", "end quote", "end quotes"], symbol: "\"", kind: .closing,
+            next: .leave),
         Command(phrases: ["quote"], symbol: "\"", kind: .opening, next: .leave, pairedOnly: true),
         Command(phrases: ["unquote"], symbol: "\"", kind: .closing, next: .leave, pairedOnly: true),
-        Command(phrases: ["open paren", "open parenthesis", "open parentheses", "open parens"], symbol: "(", kind: .opening, next: .lowercase),
-        Command(phrases: ["close paren", "close parenthesis", "close parentheses", "close parens"], symbol: ")", kind: .closing, next: .leave),
+        Command(
+            phrases: ["open paren", "open parenthesis", "open parentheses", "open parens"], symbol: "(", kind: .opening,
+            next: .lowercase),
+        Command(
+            phrases: ["close paren", "close parenthesis", "close parentheses", "close parens"], symbol: ")",
+            kind: .closing, next: .leave),
         Command(phrases: ["open bracket"], symbol: "[", kind: .opening, next: .leave),
         Command(phrases: ["close bracket"], symbol: "]", kind: .closing, next: .leave),
     ]
@@ -139,7 +149,8 @@ public struct SpokenPunctuation: Sendable {
         var endsWithSpokenMark = false
         if let last = accepted.last, last.command.kind == .trailing || last.command.kind == .closing {
             let lastEnd = last.match.range.location + last.match.range.length
-            endsWithSpokenMark = lastEnd == cursor
+            endsWithSpokenMark =
+                lastEnd == cursor
                 && remainder.allSatisfy { $0.isWhitespace || Self.modelPunctuation.contains($0) }
         }
 
@@ -170,9 +181,13 @@ public struct SpokenPunctuation: Sendable {
         return items.enumerated().filter { index, item in
             guard item.command.pairedOnly else { return true }
             if item.command.kind == .opening {
-                return items[(index + 1)...].contains { isQuote($0.command) && $0.command.kind == .closing && wordsBetween(item.match, $0.match) }
+                return items[(index + 1)...].contains {
+                    isQuote($0.command) && $0.command.kind == .closing && wordsBetween(item.match, $0.match)
+                }
             } else {
-                return items[..<index].contains { isQuote($0.command) && $0.command.kind == .opening && wordsBetween($0.match, item.match) }
+                return items[..<index].contains {
+                    isQuote($0.command) && $0.command.kind == .opening && wordsBetween($0.match, item.match)
+                }
             }
         }.map(\.element)
     }
@@ -185,13 +200,15 @@ public struct SpokenPunctuation: Sendable {
 
     private static func isLiteral(_ command: Command, before: String, after: String) -> Bool {
         if let previous = before.split(whereSeparator: { !$0.isLetter }).last,
-           command.literalAfter.contains(previous.lowercased()) {
+            command.literalAfter.contains(previous.lowercased())
+        {
             // Literal only if the model didn't put punctuation between the two words.
             let gap = before.reversed().prefix { !$0.isLetter }
             if !gap.contains(where: { modelPunctuation.contains($0) }) { return true }
         }
         if let nextWord = after.split(whereSeparator: { !$0.isLetter }).first,
-           command.literalBefore.contains(nextWord.lowercased()) {
+            command.literalBefore.contains(nextWord.lowercased())
+        {
             let gap = after.prefix { !$0.isLetter }
             if !gap.contains(where: { modelPunctuation.contains($0) }) { return true }
         }
@@ -251,7 +268,8 @@ public struct SpokenPunctuation: Sendable {
             if let marker = pending, c.isLetter {
                 let wordEnd = rest.firstIndex(where: { !($0.isLetter || $0 == "'" || $0 == "’") }) ?? rest.endIndex
                 let word = String(c) + rest[rest.startIndex..<wordEnd]
-                result += marker == Self.capitalizeMarker
+                result +=
+                    marker == Self.capitalizeMarker
                     ? CaseRules.capitalizingFirstLetter(word)
                     : CaseRules.lowercasingFirstWord(word, isProperNoun: isProperNoun)
                 rest = rest[wordEnd...]

@@ -7,11 +7,11 @@ let package = Package(
     name: "DictationCore",
     platforms: [.macOS(.v15), .iOS(.v18)],
     products: [
-        .library(name: "DictationCore", targets: ["DictationCore"]),
+        .library(name: "DictationCore", targets: ["DictationCore"])
     ],
     dependencies: [
         // traits: [] = ASR + VAD only (drops TTS, diarization, NeMo text normalization).
-        .package(url: "https://github.com/FluidInference/FluidAudio.git", from: "0.18.4", traits: []),
+        .package(url: "https://github.com/FluidInference/FluidAudio.git", from: "0.18.4", traits: [])
     ],
     targets: [
         .target(

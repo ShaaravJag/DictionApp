@@ -63,17 +63,19 @@ final class ContactsNameSource {
         let terms = await Task.detached(priority: .utility) { Self.fetchUncommonNames() }.value
         guard observer != nil else { return }  // turned off meanwhile
         names = terms
-        logger.info("Loaded \(terms.count) contact names in \(Date().timeIntervalSince(start), format: .fixed(precision: 2))s")
+        logger.info(
+            "Loaded \(terms.count) contact names in \(Date().timeIntervalSince(start), format: .fixed(precision: 2))s")
         onChange?(terms)
     }
 
     /// Names the dictionary doesn't already know (e.g. "Anirudh", "Jaxon"). Common names like
     /// "John" are left to the speech model, which already gets them right.
     nonisolated static func fetchUncommonNames() -> [Vocabulary.Term] {
-        let keys = [
-            CNContactGivenNameKey, CNContactFamilyNameKey, CNContactNicknameKey,
-            CNContactPhoneticGivenNameKey, CNContactPhoneticFamilyNameKey,
-        ] as [CNKeyDescriptor]
+        let keys =
+            [
+                CNContactGivenNameKey, CNContactFamilyNameKey, CNContactNicknameKey,
+                CNContactPhoneticGivenNameKey, CNContactPhoneticFamilyNameKey,
+            ] as [CNKeyDescriptor]
         let request = CNContactFetchRequest(keysToFetch: keys)
         let known = ProperNouns.dictionaryWords()
         var terms: [Vocabulary.Term] = []
@@ -81,7 +83,8 @@ final class ContactsNameSource {
         func add(_ field: String, phonetic: String) {
             let words = field.split(whereSeparator: { $0.isWhitespace }).compactMap(cleanName)
             // A phonetic spelling only lines up with a one-word name.
-            let alias = words.count == 1
+            let alias =
+                words.count == 1
                 ? phonetic.replacingOccurrences(of: "-", with: "").trimmingCharacters(in: .whitespaces)
                 : ""
             for word in words where !known.contains(word.lowercased()) {
@@ -107,8 +110,8 @@ final class ContactsNameSource {
     nonisolated private static func cleanName(_ raw: Substring) -> String? {
         let word = raw.trimmingCharacters(in: CharacterSet.letters.inverted)
         guard word.count >= 3,
-              word.first?.isLetter == true,
-              word.allSatisfy({ $0.isLetter || $0 == "-" || $0 == "'" || $0 == "’" })
+            word.first?.isLetter == true,
+            word.allSatisfy({ $0.isLetter || $0 == "-" || $0 == "'" || $0 == "’" })
         else { return nil }
         return word
     }

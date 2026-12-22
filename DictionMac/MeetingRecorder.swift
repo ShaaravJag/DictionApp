@@ -50,7 +50,8 @@ final class MeetingRecorder {
 
     func start() throws {
         // Header now, lines as they're transcribed: a crash loses only the last few seconds.
-        try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(
+            at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         let header = "# \(Self.title(for: startedAt))\n\n_Recording…_\n\n"
         try header.write(to: fileURL, atomically: true, encoding: .utf8)
 
