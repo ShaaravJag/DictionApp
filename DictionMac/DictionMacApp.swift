@@ -9,8 +9,7 @@ struct DictionMacApp: App {
 
     var body: some Scene {
         MenuBarExtra {
-            MenuContent()
-                .environmentObject(controller)
+            MenuContent(controller: controller, settings: controller.settings)
         } label: {
             Image(systemName: controller.menuBarSymbol)
         }
@@ -42,7 +41,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 }
 
 private struct MenuContent: View {
-    @EnvironmentObject var controller: AppController
+    @ObservedObject var controller: AppController
+    @ObservedObject var settings: AppSettings
 
     var body: some View {
         Text(controller.statusText)
@@ -65,14 +65,14 @@ private struct MenuContent: View {
 
         Divider()
 
-        Picker("Microphone", selection: $controller.inputDeviceUID) {
+        Picker("Microphone", selection: $settings.inputDeviceUID) {
             Text("System Default").tag(String?.none)
-            ForEach(controller.inputDevices) { Text($0.name).tag(String?.some($0.uid)) }
+            ForEach(settings.inputDevices) { Text($0.name).tag(String?.some($0.uid)) }
         }
-        if let note = controller.micFallbackNote {
+        if let note = settings.micFallbackNote {
             Text(note)
         }
-        Toggle("Include Computer Audio", isOn: $controller.includeComputerAudio)
+        Toggle("Include Computer Audio", isOn: $settings.includeComputerAudio)
 
         Divider()
 
@@ -108,17 +108,17 @@ private struct MenuContent: View {
             Divider()
         }
 
-        Picker("Dictation Key", selection: $controller.trigger) {
+        Picker("Dictation Key", selection: $settings.trigger) {
             ForEach(HotkeyTrigger.allCases) { Text($0.displayName).tag($0) }
         }
-        Picker("Speech Model", selection: $controller.model) {
+        Picker("Speech Model", selection: $settings.model) {
             ForEach(ParakeetModel.allCases) { Text($0.displayName).tag($0) }
         }
-        Toggle("Remove Filler Words", isOn: $controller.removeFillers)
-        Toggle("Spoken Punctuation (say \"comma\", \"new line\"…)", isOn: $controller.spokenPunctuation)
-        Toggle("Numbers as Digits (six → 6, three a m → 3am)", isOn: $controller.numbersAsDigits)
-        Toggle("Smart Spacing & Capitalization", isOn: $controller.smartSpacing)
-        Toggle("Play Sounds", isOn: $controller.playSounds)
+        Toggle("Remove Filler Words", isOn: $settings.removeFillers)
+        Toggle("Spoken Punctuation (say \"comma\", \"new line\"…)", isOn: $settings.spokenPunctuation)
+        Toggle("Numbers as Digits (six → 6, three a m → 3am)", isOn: $settings.numbersAsDigits)
+        Toggle("Smart Spacing & Capitalization", isOn: $settings.smartSpacing)
+        Toggle("Play Sounds", isOn: $settings.playSounds)
 
         Divider()
 
@@ -144,10 +144,10 @@ private struct MenuContent: View {
         Button("Fix a Name…") { controller.fixName() }
         Button("Open Vocabulary File… (\(controller.vocabularySummary))") { controller.editVocabulary() }
         Toggle(
-            controller.useContactNames && controller.contactNameCount > 0
+            settings.useContactNames && controller.contactNameCount > 0
                 ? "Use Contact Names (\(controller.contactNameCount) names)"
                 : "Use Contact Names",
-            isOn: $controller.useContactNames
+            isOn: $settings.useContactNames
         )
         if controller.contactsDenied {
             Button("Contacts Access Is Off. Open Settings…") { Permissions.openContactsSettings() }
@@ -155,11 +155,11 @@ private struct MenuContent: View {
 
         Divider()
 
-        Toggle("Launch at Login", isOn: $controller.launchAtLogin)
+        Toggle("Launch at Login", isOn: $settings.launchAtLogin)
 
         Divider()
 
-        Text("Hold \(controller.trigger.shortName) to talk · double-tap for hands-free · Esc cancels")
+        Text("Hold \(settings.trigger.shortName) to talk · double-tap for hands-free · Esc cancels")
 
         Divider()
 
@@ -169,8 +169,8 @@ private struct MenuContent: View {
 
     private func styleBinding(for bundleID: String) -> Binding<WritingStyle> {
         Binding(
-            get: { controller.style(for: bundleID) },
-            set: { controller.setStyle($0, for: bundleID) }
+            get: { settings.style(for: bundleID) },
+            set: { settings.setStyle($0, for: bundleID) }
         )
     }
 }

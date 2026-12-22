@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import DictationCore
 import OSLog
 import ServiceManagement
@@ -26,7 +27,10 @@ final class AppController: ObservableObject {
     @Published private(set) var microphoneGranted = Permissions.microphoneGranted
     @Published private(set) var accessibilityGranted = Permissions.accessibilityGranted
 
-    // MARK: - Settings (persisted)
+    // MARK: - Parts
+
+    let settings = AppSettings()
+    private var forwarding: Set<AnyCancellable> = []
 
     /// The app whose Secure Input is hiding keypresses from us (e.g. "Google Chrome"), if any.
     @Published private(set) var secureInputApp: String?
@@ -34,41 +38,7 @@ final class AppController: ObservableObject {
 
     /// macOS hides key presses like the 🎤 key while another app has Secure Input on.
     /// (Modifier triggers like Fn still get through.)
-    var dictationKeyBlocked: Bool { trigger == .dictationKey && secureInputApp != nil }
-
-    @Published var trigger: HotkeyTrigger {
-        didSet {
-            defaults.set(trigger.rawValue, forKey: Keys.trigger)
-            applyTrigger()
-        }
-    }
-
-    @Published var model: ParakeetModel {
-        didSet {
-            guard model != oldValue else { return }
-            defaults.set(model.rawValue, forKey: Keys.model)
-            loadModel()
-        }
-    }
-
-    @Published var removeFillers: Bool {
-        didSet { defaults.set(removeFillers, forKey: Keys.removeFillers) }
-    }
-
-    /// Say "comma", "question mark", "new line"… (automatic punctuation stays on regardless).
-    @Published var spokenPunctuation: Bool {
-        didSet { defaults.set(spokenPunctuation, forKey: Keys.spokenPunctuation) }
-    }
-
-    /// "six" -> 6, "three a m" -> 3am, "five dollars" -> $5.
-    @Published var numbersAsDigits: Bool {
-        didSet { defaults.set(numbersAsDigits, forKey: Keys.numbersAsDigits) }
-    }
-
-    /// Look at the text around the cursor to add spaces and fix capitalization.
-    @Published var smartSpacing: Bool {
-        didSet { defaults.set(smartSpacing, forKey: Keys.smartSpacing) }
-    }
+    var dictationKeyBlocked: Bool { settings.trigger == .dictationKey && secureInputApp != nil }
 
     // MARK: - Per-app writing styles
 
@@ -80,22 +50,9 @@ final class AppController: ObservableObject {
     /// The app you were last in (the one dictation goes into), ignoring DictionApp itself.
     @Published private(set) var currentApp: AppInfo?
 
-    /// Bundle ID → style. Apps not listed use Standard.
-    @Published private(set) var appStyles: [String: WritingStyle] = [:]
-
-    func style(for bundleID: String?) -> WritingStyle {
-        guard let bundleID else { return .standard }
-        return appStyles[bundleID] ?? .standard
-    }
-
-    func setStyle(_ style: WritingStyle, for bundleID: String) {
-        appStyles[bundleID] = style == .standard ? nil : style
-        defaults.set(appStyles.mapValues(\.rawValue), forKey: Keys.appStyles)
-    }
-
     /// Apps with a non-standard style, sorted by name, for the menu.
     var customizedApps: [AppInfo] {
-        appStyles.keys
+        settings.appStyles.keys
             .map { AppInfo(bundleID: $0, name: Self.appName(for: $0)) }
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
@@ -122,20 +79,8 @@ final class AppController: ObservableObject {
         }
     }
 
-    @Published var playSounds: Bool {
-        didSet { defaults.set(playSounds, forKey: Keys.playSounds) }
-    }
-
     // MARK: - Personal vocabulary
 
-    /// Recognize names from Contacts. Turning it on asks for Contacts access once.
-    @Published var useContactNames: Bool {
-        didSet {
-            guard useContactNames != oldValue else { return }
-            defaults.set(useContactNames, forKey: Keys.useContactNames)
-            applyContactsSetting()
-        }
-    }
     @Published private(set) var contactNameCount = 0
     @Published private(set) var contactsDenied = false
     @Published private(set) var vocabularySummary = ""
@@ -216,11 +161,11 @@ final class AppController: ObservableObject {
     }
 
     private func applyContactsSetting() {
-        if useContactNames {
+        if settings.useContactNames {
             Task {
                 let granted = await contacts.enable()
                 contactsDenied = !granted
-                if !granted { useContactNames = false }
+                if !granted { settings.useContactNames = false }
             }
         } else {
             contacts.disable()
@@ -252,44 +197,6 @@ final class AppController: ObservableObject {
             await transcriber.setCommonWordCheck { await ProperNouns.isCommonWord($0) }
             await transcriber.setVocabulary(standard: standard, casual: casual)
         }
-    }
-
-    @Published var launchAtLogin: Bool = SMAppService.mainApp.status == .enabled {
-        didSet {
-            guard launchAtLogin != oldValue else { return }
-            do {
-                if launchAtLogin { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
-            } catch {
-                logger.error("Launch at login: \(error.localizedDescription, privacy: .public)")
-                launchAtLogin = SMAppService.mainApp.status == .enabled
-            }
-        }
-    }
-
-    // MARK: - Audio input
-
-    /// Microphones connected right now.
-    @Published private(set) var inputDevices: [InputDevice] = AudioDevices.inputs()
-
-    /// The chosen microphone; nil = the Mac's default. Falls back to the default when it's not connected.
-    @Published var inputDeviceUID: String? {
-        didSet {
-            defaults.set(inputDeviceUID, forKey: Keys.inputDevice)
-            defaults.set(inputDevices.first { $0.uid == inputDeviceUID }?.name, forKey: Keys.inputDeviceName)
-        }
-    }
-
-    /// Also record what the Mac is playing, in dictation and in Meeting Mode.
-    @Published var includeComputerAudio: Bool {
-        didSet { defaults.set(includeComputerAudio, forKey: Keys.includeComputerAudio) }
-    }
-
-    /// "Using MacBook Pro Microphone (AirPods not connected)" when the chosen mic is missing.
-    var micFallbackNote: String? {
-        guard let inputDeviceUID, !inputDevices.contains(where: { $0.uid == inputDeviceUID }) else { return nil }
-        let saved = defaults.string(forKey: Keys.inputDeviceName) ?? "Your chosen microphone"
-        let current = AudioDevices.defaultInputName() ?? "the default microphone"
-        return "Using \(current) (\(saved) not connected)"
     }
 
     private let computerRecorder = SystemAudioRecorder()
@@ -336,15 +243,15 @@ final class AppController: ObservableObject {
         }
 
         let formatter = TextFormatter(
-            removeFillers: removeFillers,
+            removeFillers: settings.removeFillers,
             spokenPunctuation: false,  // people in meetings don't say "comma"
             automaticPunctuation: true,
-            numbersAsDigits: numbersAsDigits,
+            numbersAsDigits: settings.numbersAsDigits,
             isProperNoun: { ProperNouns.isProperNoun($0) }
         )
         let recorder = MeetingRecorder(
             transcriber: transcriber, replacer: standardReplacer, formatter: formatter, folder: Self.meetingsFolder,
-            deviceUID: inputDeviceUID, includeComputerAudio: includeComputerAudio
+            deviceUID: settings.inputDeviceUID, includeComputerAudio: settings.includeComputerAudio
         )
         do {
             try recorder.start()
@@ -404,7 +311,6 @@ final class AppController: ObservableObject {
 
     // MARK: - Collaborators
 
-    private let defaults = UserDefaults.standard
     private let logger = Logger(subsystem: "com.dictionapp.mac", category: "controller")
     private let recorder = AudioRecorder()
     private let hotkey = HotkeyMonitor()
@@ -427,42 +333,13 @@ final class AppController: ObservableObject {
 
     private var permissionTimer: Timer?
 
-    private enum Keys {
-        static let trigger = "hotkeyTrigger"
-        static let model = "speechModel"
-        static let removeFillers = "removeFillers"
-        static let spokenPunctuation = "spokenPunctuation"
-        static let smartSpacing = "smartSpacing"
-        static let numbersAsDigits = "numbersAsDigits"
-        static let appStyles = "appStyles"
-        static let playSounds = "playSounds"
-        static let useContactNames = "useContactNames"
-        static let inputDevice = "inputDeviceUID"
-        static let inputDeviceName = "inputDeviceName"
-        static let includeComputerAudio = "includeComputerAudio"
-    }
-
     private init() {
-        defaults.register(defaults: [
-            Keys.removeFillers: true, Keys.playSounds: true,
-            Keys.spokenPunctuation: true, Keys.smartSpacing: true, Keys.numbersAsDigits: true,
-            // You text in lowercase in Messages.
-            Keys.appStyles: ["com.apple.MobileSMS": WritingStyle.casual.rawValue],
-        ])
-        trigger = HotkeyTrigger(rawValue: defaults.string(forKey: Keys.trigger) ?? "") ?? .dictationKey
-        let model = ParakeetModel(rawValue: defaults.string(forKey: Keys.model) ?? "") ?? .ultra
-        self.model = model
-        removeFillers = defaults.bool(forKey: Keys.removeFillers)
-        spokenPunctuation = defaults.bool(forKey: Keys.spokenPunctuation)
-        smartSpacing = defaults.bool(forKey: Keys.smartSpacing)
-        numbersAsDigits = defaults.bool(forKey: Keys.numbersAsDigits)
-        let storedStyles = defaults.dictionary(forKey: Keys.appStyles) as? [String: String] ?? [:]
-        appStyles = storedStyles.compactMapValues(WritingStyle.init(rawValue:))
-        playSounds = defaults.bool(forKey: Keys.playSounds)
-        useContactNames = defaults.bool(forKey: Keys.useContactNames)
-        inputDeviceUID = defaults.string(forKey: Keys.inputDevice)
-        includeComputerAudio = defaults.bool(forKey: Keys.includeComputerAudio)
-        transcriber = ParakeetTranscriber(model: model)
+        transcriber = ParakeetTranscriber(model: settings.model)
+        // The menu shows settings and state together, so a change in either refreshes it.
+        settings.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }.store(in: &forwarding)
+        settings.onTriggerChange = { [weak self] in self?.applyTrigger() }
+        settings.onModelChange = { [weak self] in self?.loadModel() }
+        settings.onUseContactNamesChange = { [weak self] in self?.applyContactsSetting() }
     }
 
     // MARK: - Lifecycle
@@ -481,10 +358,6 @@ final class AppController: ObservableObject {
             return true
         }
 
-        AudioDevices.observeChanges {
-            Task { @MainActor in AppController.shared.inputDevices = AudioDevices.inputs() }
-        }
-
         ProperNouns.preload()
         trackFrontmostApp()
         applyTrigger()
@@ -493,7 +366,7 @@ final class AppController: ObservableObject {
         vocabularyStore.onChange = { [weak self] _ in self?.vocabularyChanged() }
         contacts.onChange = { [weak self] _ in self?.vocabularyChanged() }
         vocabularyStore.start()
-        if useContactNames { applyContactsSetting() }
+        if settings.useContactNames { applyContactsSetting() }
 
         requestPermissionsIfNeeded()
 
@@ -509,8 +382,8 @@ final class AppController: ObservableObject {
     }
 
     private func applyTrigger() {
-        hotkey.trigger = trigger
-        if trigger == .dictationKey {
+        hotkey.trigger = settings.trigger
+        if settings.trigger == .dictationKey {
             DictationKeyRemapper.enable()
         } else {
             DictationKeyRemapper.disable()
@@ -519,7 +392,7 @@ final class AppController: ObservableObject {
 
     private func loadModel() {
         modelLoadTask?.cancel()
-        let transcriber = ParakeetTranscriber(model: model)
+        let transcriber = ParakeetTranscriber(model: settings.model)
         self.transcriber = transcriber
         pushVocabulary()
         phase = .loadingModel(0)
@@ -631,13 +504,13 @@ final class AppController: ObservableObject {
             return
         }
         do {
-            try recorder.start(deviceUID: inputDeviceUID)
+            try recorder.start(deviceUID: settings.inputDeviceUID)
         } catch {
             showError(error.localizedDescription)
             return
         }
         dictationHasComputerAudio = false
-        if includeComputerAudio {
+        if settings.includeComputerAudio {
             do {
                 try computerRecorder.start()
                 dictationHasComputerAudio = true
@@ -646,7 +519,7 @@ final class AppController: ObservableObject {
             }
         }
         pressedAt = Date()
-        if smartSpacing { FocusedTextReader.prepareFrontmostApp() }
+        if settings.smartSpacing { FocusedTextReader.prepareFrontmostApp() }
         levels = Array(repeating: 0, count: levels.count)
         phase = .recording(handsFree: false)
         overlay.show()
@@ -687,18 +560,18 @@ final class AppController: ObservableObject {
         let transcriber = self.transcriber
         let isProperNoun: ProperNounCheck = { ProperNouns.isProperNoun($0) }
         let targetBundleID = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
-        let style = style(for: targetBundleID)
+        let style = settings.style(for: targetBundleID)
         let formatter = TextFormatter(
-            removeFillers: removeFillers,
-            spokenPunctuation: spokenPunctuation,
+            removeFillers: settings.removeFillers,
+            spokenPunctuation: settings.spokenPunctuation,
             automaticPunctuation: style.usesAutomaticPunctuation,
-            numbersAsDigits: numbersAsDigits,
+            numbersAsDigits: settings.numbersAsDigits,
             isProperNoun: isProperNoun
         )
         let boost: VocabularyBoost = style == .casual ? .casual : .standard
         let replacer = style == .casual ? casualReplacer : standardReplacer
         let contextual =
-            smartSpacing
+            settings.smartSpacing
             ? ContextualFormatter(adjustsCapitalization: style.adjustsCapitalization, isProperNoun: isProperNoun)
             : nil
         let started = Date()
@@ -761,7 +634,7 @@ final class AppController: ObservableObject {
     }
 
     private func play(_ name: String) {
-        guard playSounds, let sound = NSSound(named: NSSound.Name(name)) else { return }
+        guard settings.playSounds, let sound = NSSound(named: NSSound.Name(name)) else { return }
         sound.volume = 0.25
         sound.play()
     }
@@ -795,7 +668,7 @@ final class AppController: ObservableObject {
             if !accessibilityGranted { return "Needs Accessibility permission" }
             if !microphoneGranted { return "Needs Microphone permission" }
             if dictationKeyBlocked, let app = secureInputApp { return "⚠️ \(app) is blocking the 🎤 key" }
-            return "Ready: hold \(trigger.shortName) to dictate"
+            return "Ready: hold \(settings.trigger.shortName) to dictate"
         case .recording(let handsFree):
             return handsFree ? "Listening (hands-free)…" : "Listening…"
         case .transcribing:

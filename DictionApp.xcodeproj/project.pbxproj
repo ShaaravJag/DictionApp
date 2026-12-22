@@ -20,6 +20,7 @@
 		C97595630C5659593AD8366E /* HotkeyMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99A5CCEACE051C9B0699304E /* HotkeyMonitor.swift */; };
 		D12C05524AF65BBD69629ED2 /* SecureInputWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD6B845AC7149B181BBCAAC4 /* SecureInputWatcher.swift */; };
 		E8AAB3D480C1C1399C3AB9C4 /* DictationCore in Frameworks */ = {isa = PBXBuildFile; productRef = A1670DB071226207118D0F0C /* DictationCore */; };
+		F19B3E8EB53DFA6DB4727FE9 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEF558BBC19D9A1E0E53EBBF /* AppSettings.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -38,6 +39,7 @@
 		B80120800563330B124B9421 /* Permissions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Permissions.swift; sourceTree = "<group>"; };
 		BD6B845AC7149B181BBCAAC4 /* SecureInputWatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SecureInputWatcher.swift; sourceTree = "<group>"; };
 		C62502889C20C2813FB95A55 /* OverlayController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverlayController.swift; sourceTree = "<group>"; };
+		FEF558BBC19D9A1E0E53EBBF /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -56,6 +58,7 @@
 			isa = PBXGroup;
 			children = (
 				55847E9059F8B2DCE32491D8 /* AppController.swift */,
+				FEF558BBC19D9A1E0E53EBBF /* AppSettings.swift */,
 				4CF9A61D984A8B9DF360E11C /* ContactsNameSource.swift */,
 				72A64C7BF36DD86537E191F9 /* DictationKeyRemapper.swift */,
 				57FD2D855DEF381D8D73FC47 /* DictionMacApp.swift */,
@@ -162,6 +165,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				4AD772023CB9FB6F4550179D /* AppController.swift in Sources */,
+				F19B3E8EB53DFA6DB4727FE9 /* AppSettings.swift in Sources */,
 				0EC4150E04C063BF1BD3E570 /* ContactsNameSource.swift in Sources */,
 				BA3CCBE17FD68D05EFFC3524 /* DictationKeyRemapper.swift in Sources */,
 				27C8A150D309420620D96233 /* DictionMacApp.swift in Sources */,
