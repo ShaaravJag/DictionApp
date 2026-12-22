@@ -139,4 +139,47 @@ import Testing
         #expect(flow.handle(.cancel) == [.discardRecording])
         #expect(flow.handle(.transcribed(1, "A")) == [.paste("A")])
     }
+
+    // MARK: Retrying
+
+    @Test func failedTranscriptionCanBeRetriedWithTheSameClip() {
+        var flow = Flow()
+        #expect(!flow.canRetry)
+        _ = dictate("a", &flow)
+        #expect(flow.handle(.failed(1, message: "Oops")) == [.showError("Oops")])
+        #expect(flow.canRetry && !flow.isTranscribing)
+        #expect(flow.handle(.retry) == [.transcribe(1, "a")])
+        #expect(!flow.canRetry, "one retry at a time")
+        #expect(flow.handle(.retry) == [])
+        #expect(flow.handle(.transcribed(1, "A")) == [.paste("A")])
+        #expect(!flow.canRetry, "dropped once it worked")
+    }
+
+    @Test func aRetryCanFailAndBeRetriedAgain() {
+        var flow = Flow()
+        _ = dictate("a", &flow)
+        _ = flow.handle(.failed(1, message: "Oops"))
+        _ = flow.handle(.retry)
+        _ = flow.handle(.failed(1, message: "Again"))
+        #expect(flow.handle(.retry) == [.transcribe(1, "a")])
+    }
+
+    @Test func onlyTheLatestFailureIsKept() {
+        var flow = Flow()
+        _ = dictate("a", &flow)
+        _ = flow.handle(.failed(1, message: "Oops"))
+        _ = dictate("b", &flow, at: 2)
+        #expect(flow.canRetry, "a newer dictation in progress doesn't drop it")
+        _ = flow.handle(.failed(2, message: "Oops"))
+        #expect(flow.handle(.retry) == [.transcribe(2, "b")])
+    }
+
+    @Test func aLaterSuccessKeepsTheFailedOne() {
+        var flow = Flow()
+        _ = dictate("a", &flow)
+        _ = flow.handle(.failed(1, message: "Oops"))
+        _ = dictate("b", &flow, at: 2)
+        _ = flow.handle(.transcribed(2, "B"))
+        #expect(flow.handle(.retry) == [.transcribe(1, "a")])
+    }
 }

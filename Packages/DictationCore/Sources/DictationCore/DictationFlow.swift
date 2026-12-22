@@ -39,6 +39,8 @@ public struct DictationFlow<Clip, Output> {
         case recorded(Clip, duration: TimeInterval)
         case transcribed(Int, Output)
         case failed(Int, message: String)
+        /// Transcribe the last failed recording again.
+        case retry
     }
 
     public enum Effect {
@@ -71,6 +73,8 @@ public struct DictationFlow<Clip, Output> {
     public private(set) var recording = Recording.off
     /// Dictations not pasted yet, in the order they were spoken.
     private var jobs: [Job] = []
+    /// The last recording that couldn't be transcribed, kept so it can be retried.
+    private var failedJob: Job?
     private var lastTap = 0
     private var lastJob = 0
 
@@ -78,6 +82,7 @@ public struct DictationFlow<Clip, Output> {
 
     public var isRecording: Bool { recording != .off }
     public var isTranscribing: Bool { !jobs.isEmpty }
+    public var canRetry: Bool { failedJob != nil }
 
     public mutating func handle(_ event: Event) -> [Effect] {
         switch event {
@@ -127,8 +132,14 @@ public struct DictationFlow<Clip, Output> {
 
         case .failed(let id, let message):
             guard let index = jobs.firstIndex(where: { $0.id == id }) else { return [] }
-            jobs.remove(at: index)
+            failedJob = jobs.remove(at: index)
             return [.showError(message)] + pasteFinished()
+
+        case .retry:
+            guard let job = failedJob else { return [] }
+            failedJob = nil
+            jobs.append(job)
+            return [.transcribe(job.id, job.clip)]
 
         }
     }

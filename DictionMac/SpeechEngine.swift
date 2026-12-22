@@ -14,16 +14,19 @@ final class SpeechEngine: ObservableObject {
     @Published private(set) var state = State.loading(0)
     private(set) var transcriber: ParakeetTranscriber
 
+    private var model: ParakeetModel
     private var loading: Task<Void, Never>?
     private var standardTerms: [Vocabulary.Term] = []
     private var casualTerms: [Vocabulary.Term] = []
     private let logger = Logger(subsystem: "com.dictionapp.mac", category: "speech")
 
     init(model: ParakeetModel) {
+        self.model = model
         transcriber = ParakeetTranscriber(model: model)
     }
 
     func load(_ model: ParakeetModel) {
+        self.model = model
         loading?.cancel()
         let transcriber = ParakeetTranscriber(model: model)
         self.transcriber = transcriber
@@ -62,9 +65,16 @@ final class SpeechEngine: ObservableObject {
         }
     }
 
-    /// Transcribes with the current model, waiting for it if you just switched.
+    struct LoadError: LocalizedError {
+        let errorDescription: String?
+    }
+
+    /// Transcribes with the current model, waiting for it if you just switched
+    /// and loading it again if that failed.
     func transcribe(_ audio: RecordedAudio, boost: VocabularyBoost) async throws -> String {
+        if case .failed = state { load(model) }
         while case .loading = state, let loading { await loading.value }
+        if case .failed(let message) = state { throw LoadError(errorDescription: message) }
         return try await transcriber.transcribe(audio, boost: boost)
     }
 }

@@ -98,6 +98,9 @@ private struct MenuContent: View {
 
         Divider()
 
+        if controller.dictation.canRetry {
+            Button("Retry Last Dictation") { controller.dictation.retryLastDictation() }
+        }
         if let last = controller.dictation.lastTranscript {
             Text("Last: \(last.count > 60 ? String(last.prefix(60)) + "…" : last)")
             if let timing = controller.dictation.lastTiming {
@@ -105,6 +108,8 @@ private struct MenuContent: View {
             }
             Button("Paste Last Dictation") { controller.dictation.pasteLastTranscript() }
             Button("Copy Last Dictation") { controller.dictation.copyLastTranscript() }
+        }
+        if controller.dictation.canRetry || controller.dictation.lastTranscript != nil {
             Divider()
         }
 

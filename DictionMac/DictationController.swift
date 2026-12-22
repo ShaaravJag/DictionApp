@@ -43,7 +43,7 @@ final class DictationController: ObservableObject {
     /// Whether a key is held that would turn our ⌘V into another shortcut.
     var isHoldingModifier: () -> Bool = { false }
 
-    private var flow = DictationFlow<Clip, Output>()
+    @Published private var flow = DictationFlow<Clip, Output>()
     private var error: String?
     private var errorTimeout: DispatchWorkItem?
     /// Clips are transcribed one after another.
@@ -278,6 +278,11 @@ final class DictationController: ObservableObject {
     }
 
     // MARK: - Menu actions
+
+    /// A recording that couldn't be transcribed is still in memory.
+    var canRetry: Bool { flow.canRetry }
+
+    func retryLastDictation() { send(.retry) }
 
     func copyLastTranscript() {
         guard let lastTranscript else { return }

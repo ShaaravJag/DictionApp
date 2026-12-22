@@ -94,7 +94,7 @@ Every task ends with a passing `scripts/check.sh` (from Task 3 on) and its own c
   - Verify: failing tests first; then paste while holding each of the four key choices
   - Depends on: 13
   - Files: `DictationFlow.swift` and tests, `DictationController.swift`, `OverlayController.swift`
-- [ ] **Task 15: Retry a failed transcription** (R6)
+- [x] **Task 15: Retry a failed transcription** (R6)
   - Acceptance: the menu shows **Retry Last Dictation** after a failure; it reuses the same audio; the audio is dropped as the spec says and never written to disk
   - Verify: failing tests first; then force a failure in a debug build and retry it
   - Depends on: 14
