@@ -1,46 +1,67 @@
+import DictationCore
 import Foundation
+import IOKit
+import IOKit.hidsystem
 import OSLog
 
-/// Turns the MacBook's 🎤 dictation key into F18 so the app can see it.
+/// Turns the MacBook's 🎤 button into F18 so the app can see it.
 ///
-/// macOS normally routes the dictation key (HID Consumer usage 0xCF, "Voice
-/// Command") straight to Apple Dictation. `hidutil` user key mappings remap it
-/// at the HID level, so we receive ordinary F18 key-down / key-up events.
-/// Mappings don't survive a reboot, so this runs every time the app launches,
-/// and is removed again when the app quits.
+/// macOS normally routes the button straight to Apple Dictation. Remapping it at the HID level
+/// (what `hidutil` does) gives us ordinary F18 key-down / key-up events. Remaps don't survive a
+/// restart, so this runs every time the app launches, and is undone when the app quits.
+@MainActor
 enum DictationKeyRemapper {
     private static let logger = Logger(subsystem: "com.dictionapp.mac", category: "remap")
+    private static let property = "UserKeyMapping" as CFString
+    private static let fromKey = "HIDKeyboardModifierMappingSrc"
+    private static let toKey = "HIDKeyboardModifierMappingDst"
 
-    /// Consumer page 0x0C, usage 0xCF (Voice Command / Dictation)
-    static let dictationKeyUsage: UInt64 = 0xC0000_00CF
-    /// Keyboard page 0x07, usage 0x6D (F18)
-    static let f18Usage: UInt64 = 0x7_0000_006D
+    private static let client = IOHIDEventSystemClientCreateSimpleClient(kCFAllocatorDefault)
+    private static var session = KeyRemapSession()
 
     static func enable() {
-        let json = """
-            {"UserKeyMapping":[{"HIDKeyboardModifierMappingSrc":\(dictationKeyUsage),"HIDKeyboardModifierMappingDst":\(f18Usage)}]}
-            """
-        run(["property", "--set", json])
+        let devices = connectedDevices()
+        apply(session.enable(state(of: devices)), to: devices)
     }
 
     static func disable() {
-        run(["property", "--set", #"{"UserKeyMapping":[]}"#])
+        let devices = connectedDevices()
+        apply(session.disable(state(of: devices)), to: devices)
     }
 
-    private static func run(_ arguments: [String]) {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/hidutil")
-        process.arguments = arguments
-        process.standardOutput = FileHandle.nullDevice
-        process.standardError = FileHandle.nullDevice
-        do {
-            try process.run()
-            process.waitUntilExit()
-            if process.terminationStatus != 0 {
-                logger.error("hidutil exited with \(process.terminationStatus)")
+    private static func connectedDevices() -> [UInt64: IOHIDServiceClient] {
+        let services = IOHIDEventSystemClientCopyServices(client) as? [IOHIDServiceClient] ?? []
+        return services.reduce(into: [:]) { result, service in
+            if let id = IOHIDServiceClientGetRegistryID(service) as? NSNumber { result[id.uint64Value] = service }
+        }
+    }
+
+    private static func state(of devices: [UInt64: IOHIDServiceClient]) -> KeyRemapState {
+        KeyRemapState(
+            allDevices: remaps(IOHIDEventSystemClientCopyProperty(client, property)) ?? [],
+            // Devices without a list don't support remapping.
+            devices: devices.compactMapValues { remaps(IOHIDServiceClientCopyProperty($0, property)) }
+        )
+    }
+
+    private static func apply(_ writes: [KeyRemapWrite], to devices: [UInt64: IOHIDServiceClient]) {
+        for write in writes {
+            let value = write.remaps.map { [fromKey: $0.from, toKey: $0.to] } as CFArray
+            let succeeded: Bool
+            if let id = write.device {
+                guard let device = devices[id] else { continue }
+                succeeded = IOHIDServiceClientSetProperty(device, property, value)
+            } else {
+                succeeded = IOHIDEventSystemClientSetProperty(client, property, value)
             }
-        } catch {
-            logger.error("hidutil failed: \(error.localizedDescription, privacy: .public)")
+            if !succeeded { logger.error("Couldn't change key remaps") }
+        }
+    }
+
+    private static func remaps(_ value: Any?) -> [KeyRemap]? {
+        (value as? [[String: NSNumber]])?.compactMap { entry in
+            guard let from = entry[fromKey], let to = entry[toKey] else { return nil }
+            return KeyRemap(from: from.uint64Value, to: to.uint64Value)
         }
     }
 }
