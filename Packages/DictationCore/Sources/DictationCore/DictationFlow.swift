@@ -1,0 +1,158 @@
+import Foundation
+
+/// The rules of dictating: what each key press does, and when text gets pasted.
+///
+/// Feed it events and carry out the effects it returns, in order. It has no clock, audio or UI of
+/// its own, so every rule can be tested.
+///
+/// - `Clip`: a finished recording, ready to transcribe.
+/// - `Output`: a finished transcription, ready to paste.
+public struct DictationFlow<Clip, Output> {
+    public enum Recording: Equatable, Sendable {
+        case off
+        /// The microphone is being switched on.
+        case starting
+        /// Recording for as long as the key is held.
+        case holding(since: TimeInterval)
+        /// The key was only tapped: a second tap makes it hands-free, otherwise it's dropped.
+        case awaitingSecondTap(Int)
+        case handsFree
+    }
+
+    /// Whether a new recording could start right now.
+    public enum Readiness: Equatable, Sendable {
+        case ready
+        /// Not now: the model is loading or a meeting is being recorded.
+        case busy
+        case unavailable(String)
+    }
+
+    public enum Event {
+        case press(Readiness)
+        case release(at: TimeInterval)
+        case recordingStarted(at: TimeInterval)
+        case recordingFailed(String)
+        case secondTapExpired(Int)
+        /// Esc, or the key turned out to be part of a shortcut.
+        case cancel
+        /// The recording was stopped and is ready.
+        case recorded(Clip, duration: TimeInterval)
+        case transcribed(Int, Output)
+        case failed(Int, message: String)
+    }
+
+    public enum Effect {
+        case startRecording
+        /// Stop and report back with `.recorded`.
+        case stopRecording
+        case discardRecording
+        /// Report `.secondTapExpired` with this number after `doubleTapWindow`.
+        case waitForSecondTap(Int)
+        case transcribe(Int, Clip)
+        case paste(Output)
+        case beep
+        case showError(String)
+    }
+
+    /// A press shorter than this is a tap.
+    public static var tapThreshold: TimeInterval { 0.3 }
+    /// How long to wait for the second tap.
+    public static var doubleTapWindow: TimeInterval { 0.35 }
+    /// Anything shorter has no speech in it.
+    public static var minimumAudio: TimeInterval { 0.3 }
+
+    private struct Job {
+        let id: Int
+        let clip: Clip
+    }
+
+    public private(set) var recording = Recording.off
+    private var jobs: [Job] = []
+    private var lastTap = 0
+    private var lastJob = 0
+
+    public init() {}
+
+    public var isRecording: Bool { recording != .off }
+    public var isTranscribing: Bool { !jobs.isEmpty }
+
+    public mutating func handle(_ event: Event) -> [Effect] {
+        switch event {
+        case .press(let readiness):
+            return press(readiness)
+
+        case .recordingStarted(let time):
+            guard recording == .starting else { return [] }
+            recording = .holding(since: time)
+            return []
+
+        case .recordingFailed(let message):
+            guard recording == .starting else { return [] }
+            recording = .off
+            return [.showError(message)]
+
+        case .release(let time):
+            guard case .holding(let since) = recording else { return [] }
+            if time - since < Self.tapThreshold {
+                lastTap += 1
+                recording = .awaitingSecondTap(lastTap)
+                return [.waitForSecondTap(lastTap)]
+            }
+            recording = .off
+            return [.stopRecording]
+
+        case .secondTapExpired(let tap):
+            guard recording == .awaitingSecondTap(tap) else { return [] }
+            recording = .off
+            return [.discardRecording]
+
+        case .cancel:
+            guard isRecording else { return [] }
+            recording = .off
+            return [.discardRecording]
+
+        case .recorded(let clip, let duration):
+            guard duration >= Self.minimumAudio else { return [] }
+            lastJob += 1
+            jobs.append(Job(id: lastJob, clip: clip))
+            return [.transcribe(lastJob, clip)]
+
+        case .transcribed(let id, let output):
+            guard jobs.contains(where: { $0.id == id }) else { return [] }
+            jobs.removeAll { $0.id == id }
+            return [.paste(output)]
+
+        case .failed(let id, let message):
+            guard jobs.contains(where: { $0.id == id }) else { return [] }
+            jobs.removeAll { $0.id == id }
+            return [.showError(message)]
+        }
+    }
+
+    private mutating func press(_ readiness: Readiness) -> [Effect] {
+        switch recording {
+        case .awaitingSecondTap:
+            recording = .handsFree
+            return []
+        case .handsFree:
+            recording = .off
+            return [.stopRecording]
+        case .starting, .holding:
+            return []
+        case .off:
+            break
+        }
+        switch readiness {
+        case .busy:
+            return [.beep]
+        case .unavailable(let message):
+            return [.showError(message)]
+        case .ready:
+            guard jobs.isEmpty else { return [] }
+            recording = .starting
+            return [.startRecording]
+        }
+    }
+}
+
+extension DictationFlow.Effect: Equatable where Clip: Equatable, Output: Equatable {}
