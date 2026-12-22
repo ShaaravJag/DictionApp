@@ -24,21 +24,16 @@ final class AppController: ObservableObject {
     @Published private(set) var levels: [Float] = Array(repeating: 0, count: 16)
     @Published private(set) var lastTranscript: String?
     @Published private(set) var lastTiming: String?
-    @Published private(set) var microphoneGranted = Permissions.microphoneGranted
-    @Published private(set) var accessibilityGranted = Permissions.accessibilityGranted
-
     // MARK: - Parts
 
     let settings = AppSettings()
+    let permissions = PermissionsMonitor()
+    let vocabulary: VocabularyController
     private var forwarding: Set<AnyCancellable> = []
-
-    /// The app whose Secure Input is hiding keypresses from us (e.g. "Google Chrome"), if any.
-    @Published private(set) var secureInputApp: String?
-    private let secureInput = SecureInputWatcher()
 
     /// macOS hides key presses like the 🎤 key while another app has Secure Input on.
     /// (Modifier triggers like Fn still get through.)
-    var dictationKeyBlocked: Bool { settings.trigger == .dictationKey && secureInputApp != nil }
+    var dictationKeyBlocked: Bool { settings.trigger == .dictationKey && permissions.secureInputApp != nil }
 
     // MARK: - Per-app writing styles
 
@@ -79,126 +74,6 @@ final class AppController: ObservableObject {
         }
     }
 
-    // MARK: - Personal vocabulary
-
-    @Published private(set) var contactNameCount = 0
-    @Published private(set) var contactsDenied = false
-    @Published private(set) var vocabularySummary = ""
-
-    func editVocabulary() {
-        vocabularyStore.openInEditor()
-    }
-
-    /// "It wrote X, I meant Y": saved to the vocabulary file and used from the next dictation on.
-    enum FixKind { case name, word }
-
-    func fixName() {
-        // Let the menu finish closing before showing a window.
-        DispatchQueue.main.async { [weak self] in self?.presentFix(.name, heard: "", meant: "") }
-    }
-
-    func fixWord() {
-        DispatchQueue.main.async { [weak self] in self?.presentFix(.word, heard: "", meant: "") }
-    }
-
-    private func presentFix(_ kind: FixKind, heard: String, meant: String) {
-        NSApp.activate()
-        let alert = NSAlert()
-        alert.messageText = kind == .name ? "Fix a Name" : "Fix a Word"
-        var info =
-            kind == .name
-            ? "Type what DictionApp wrote and the name you meant. It's corrected from your next dictation on, in every app."
-            : "Paste the wrong word or phrase and how it should be spelled. It's swapped from your next dictation on, in every app."
-        if let lastTranscript {
-            info += "\n\nLast dictation: \u{201C}\(lastTranscript.prefix(140))\u{201D}"
-        }
-        alert.informativeText = info
-
-        let heardField = NSTextField(string: heard)
-        heardField.placeholderString = kind == .name ? "e.g. Sharav" : "e.g. gonna"
-        let meantField = NSTextField(string: meant)
-        meantField.placeholderString = kind == .name ? "e.g. Shaarav" : "e.g. going to"
-        let form = NSView(frame: NSRect(x: 0, y: 0, width: 300, height: 60))
-        let labels = kind == .name ? ("It wrote:", "You meant:") : ("Wrong:", "Should be:")
-        for (row, (label, field)) in [(labels.0, heardField), (labels.1, meantField)].enumerated() {
-            let y = CGFloat(row == 0 ? 34 : 2)
-            let labelView = NSTextField(labelWithString: label)
-            labelView.frame = NSRect(x: 0, y: y + 3, width: 80, height: 18)
-            field.frame = NSRect(x: 84, y: y, width: 216, height: 24)
-            form.addSubview(labelView)
-            form.addSubview(field)
-        }
-        heardField.nextKeyView = meantField
-        alert.accessoryView = form
-        alert.addButton(withTitle: "Save")
-        alert.addButton(withTitle: "Cancel")
-        alert.window.initialFirstResponder = heardField
-
-        guard alert.runModal() == .alertFirstButtonReturn else { return }
-        let newHeard = heardField.stringValue, newMeant = meantField.stringValue
-
-        let problem =
-            kind == .name
-            ? Vocabulary.correctionProblem(heard: newHeard, meant: newMeant)
-            : Vocabulary.replacementProblem(heard: newHeard, written: newMeant)
-        if let problem {
-            let warning = NSAlert()
-            warning.messageText = problem
-            warning.runModal()
-            presentFix(kind, heard: newHeard, meant: newMeant)
-            return
-        }
-        do {
-            if kind == .name {
-                try vocabularyStore.addCorrection(heard: newHeard, meant: newMeant)
-            } else {
-                try vocabularyStore.addReplacement(heard: newHeard, written: newMeant)
-            }
-        } catch {
-            let failure = NSAlert(error: error)
-            failure.runModal()
-        }
-    }
-
-    private func applyContactsSetting() {
-        if settings.useContactNames {
-            Task {
-                let granted = await contacts.enable()
-                contactsDenied = !granted
-                if !granted { settings.useContactNames = false }
-            }
-        } else {
-            contacts.disable()
-        }
-    }
-
-    /// Rebuilds everything that depends on the vocabulary file or contact names.
-    private func vocabularyChanged() {
-        let vocabulary = vocabularyStore.vocabulary
-        let contactNames = contacts.names
-        standardReplacer = VocabularyReplacer(vocabulary.textReplacements(casual: false))
-        casualReplacer = VocabularyReplacer(vocabulary.textReplacements(casual: true))
-        ProperNouns.setCustomNames((vocabulary.words + contactNames).map(\.text))
-        contactNameCount = contactNames.count
-
-        var parts = ["\(vocabulary.words.count) words", "\(vocabulary.slang.count) slang"]
-        if !vocabulary.replacements.isEmpty { parts.append("\(vocabulary.replacements.count) replacements") }
-        vocabularySummary = parts.joined(separator: " · ")
-
-        pushVocabulary()
-    }
-
-    private func pushVocabulary() {
-        let vocabulary = vocabularyStore.vocabulary
-        let standard = vocabulary.words + contacts.names
-        let casual = standard + vocabulary.slang
-        let transcriber = self.transcriber
-        Task {
-            await transcriber.setCommonWordCheck { await ProperNouns.isCommonWord($0) }
-            await transcriber.setVocabulary(standard: standard, casual: casual)
-        }
-    }
-
     private let computerRecorder = SystemAudioRecorder()
     private var dictationHasComputerAudio = false
 
@@ -227,7 +102,7 @@ final class AppController: ObservableObject {
 
     func startMeeting() {
         guard meeting == nil, !meetingSaving else { return }
-        guard microphoneGranted else {
+        guard permissions.microphoneGranted else {
             showError("Microphone access is off. Open the menu bar icon to grant it.")
             return
         }
@@ -250,7 +125,8 @@ final class AppController: ObservableObject {
             isProperNoun: { ProperNouns.isProperNoun($0) }
         )
         let recorder = MeetingRecorder(
-            transcriber: transcriber, replacer: standardReplacer, formatter: formatter, folder: Self.meetingsFolder,
+            transcriber: transcriber, replacer: vocabulary.standardReplacer, formatter: formatter,
+            folder: Self.meetingsFolder,
             deviceUID: settings.inputDeviceUID, includeComputerAudio: settings.includeComputerAudio
         )
         do {
@@ -318,10 +194,6 @@ final class AppController: ObservableObject {
     private lazy var overlay = OverlayController(controller: self)
     private var transcriber: ParakeetTranscriber
     private var modelLoadTask: Task<Void, Never>?
-    private let vocabularyStore = VocabularyStore()
-    private let contacts = ContactsNameSource()
-    private var standardReplacer = VocabularyReplacer([])
-    private var casualReplacer = VocabularyReplacer([])
 
     // Tap / double-tap detection
     private var pressedAt = Date.distantPast
@@ -331,15 +203,15 @@ final class AppController: ObservableObject {
     private static let doubleTapWindow: TimeInterval = 0.35
     private static let minimumAudio: TimeInterval = 0.3
 
-    private var permissionTimer: Timer?
-
     private init() {
+        vocabulary = VocabularyController(settings: settings)
         transcriber = ParakeetTranscriber(model: settings.model)
         // The menu shows settings and state together, so a change in either refreshes it.
-        settings.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }.store(in: &forwarding)
+        for part in [settings.objectWillChange, permissions.objectWillChange, vocabulary.objectWillChange] {
+            part.sink { [weak self] in self?.objectWillChange.send() }.store(in: &forwarding)
+        }
         settings.onTriggerChange = { [weak self] in self?.applyTrigger() }
         settings.onModelChange = { [weak self] in self?.loadModel() }
-        settings.onUseContactNamesChange = { [weak self] in self?.applyContactsSetting() }
     }
 
     // MARK: - Lifecycle
@@ -363,15 +235,15 @@ final class AppController: ObservableObject {
         applyTrigger()
         loadModel()
 
-        vocabularyStore.onChange = { [weak self] _ in self?.vocabularyChanged() }
-        contacts.onChange = { [weak self] _ in self?.vocabularyChanged() }
-        vocabularyStore.start()
-        if settings.useContactNames { applyContactsSetting() }
+        vocabulary.onChange = { [weak self] in self?.pushVocabulary() }
+        vocabulary.start()
 
-        requestPermissionsIfNeeded()
-
-        secureInput.onChange = { [weak self] app in self?.secureInputApp = app }
-        secureInput.start()
+        permissions.startWatchingKeys = { [weak self] in
+            guard let self, self.hotkey.start() else { return false }
+            self.logger.info("Hotkey monitor started")
+            return true
+        }
+        permissions.start()
     }
 
     func shutdown() {
@@ -387,6 +259,15 @@ final class AppController: ObservableObject {
             DictationKeyRemapper.enable()
         } else {
             DictationKeyRemapper.disable()
+        }
+    }
+
+    private func pushVocabulary() {
+        let standard = vocabulary.standardTerms, casual = vocabulary.casualTerms
+        let transcriber = self.transcriber
+        Task {
+            await transcriber.setCommonWordCheck { await ProperNouns.isCommonWord($0) }
+            await transcriber.setVocabulary(standard: standard, casual: casual)
         }
     }
 
@@ -411,40 +292,6 @@ final class AppController: ObservableObject {
                 self?.logger.error("Model load failed: \(error.localizedDescription, privacy: .public)")
                 self?.phase = .error("Couldn't load the speech model: \(error.localizedDescription)")
             }
-        }
-    }
-
-    // MARK: - Permissions
-
-    private func requestPermissionsIfNeeded() {
-        if Permissions.microphoneUndetermined {
-            Task {
-                _ = await Permissions.requestMicrophone()
-                refreshPermissions()
-            }
-        }
-        if !Permissions.accessibilityGranted {
-            Permissions.promptAccessibility()
-        }
-        refreshPermissions()
-
-        // Poll until both are granted; the event tap can only start after Accessibility is on.
-        permissionTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.refreshPermissions() }
-        }
-    }
-
-    func refreshPermissions() {
-        microphoneGranted = Permissions.microphoneGranted
-        accessibilityGranted = Permissions.accessibilityGranted
-        if accessibilityGranted && !hotkey.isRunning {
-            if hotkey.start() {
-                logger.info("Hotkey monitor started")
-            }
-        }
-        if microphoneGranted && accessibilityGranted && hotkey.isRunning {
-            permissionTimer?.invalidate()
-            permissionTimer = nil
         }
     }
 
@@ -499,7 +346,7 @@ final class AppController: ObservableObject {
     // MARK: - Recording
 
     private func startRecording() {
-        guard microphoneGranted else {
+        guard permissions.microphoneGranted else {
             showError("Microphone access is off. Open the menu bar icon to grant it.")
             return
         }
@@ -569,7 +416,7 @@ final class AppController: ObservableObject {
             isProperNoun: isProperNoun
         )
         let boost: VocabularyBoost = style == .casual ? .casual : .standard
-        let replacer = style == .casual ? casualReplacer : standardReplacer
+        let replacer = style == .casual ? vocabulary.casualReplacer : vocabulary.standardReplacer
         let contextual =
             settings.smartSpacing
             ? ContextualFormatter(adjustsCapitalization: style.adjustsCapitalization, isProperNoun: isProperNoun)
@@ -665,9 +512,9 @@ final class AppController: ObservableObject {
                 ? "Downloading speech model… \(Int(fraction * 100))%"
                 : "Loading speech model…"
         case .idle:
-            if !accessibilityGranted { return "Needs Accessibility permission" }
-            if !microphoneGranted { return "Needs Microphone permission" }
-            if dictationKeyBlocked, let app = secureInputApp { return "⚠️ \(app) is blocking the 🎤 key" }
+            if !permissions.accessibilityGranted { return "Needs Accessibility permission" }
+            if !permissions.microphoneGranted { return "Needs Microphone permission" }
+            if dictationKeyBlocked, let app = permissions.secureInputApp { return "⚠️ \(app) is blocking the 🎤 key" }
             return "Ready: hold \(settings.trigger.shortName) to dictate"
         case .recording(let handsFree):
             return handsFree ? "Listening (hands-free)…" : "Listening…"
@@ -687,7 +534,7 @@ final class AppController: ObservableObject {
         case .loadingModel: return "arrow.down.circle"
         case .error: return "exclamationmark.triangle"
         case .idle:
-            return accessibilityGranted && microphoneGranted && !dictationKeyBlocked
+            return permissions.accessibilityGranted && permissions.microphoneGranted && !dictationKeyBlocked
                 ? "waveform" : "exclamationmark.triangle"
         }
     }

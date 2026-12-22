@@ -47,16 +47,16 @@ private struct MenuContent: View {
     var body: some View {
         Text(controller.statusText)
 
-        if controller.dictationKeyBlocked, let app = controller.secureInputApp {
+        if controller.dictationKeyBlocked, let app = controller.permissions.secureInputApp {
             Text("It has Secure Input on (a password field), which hides keys from other apps.")
             Text("Click out of the password field, or quit and reopen \(app).")
             Text("Or pick Fn / Globe as the Dictation Key, which usually still works.")
         }
 
-        if !controller.microphoneGranted {
+        if !controller.permissions.microphoneGranted {
             Button("Grant Microphone Access…") { Permissions.openMicrophoneSettings() }
         }
-        if !controller.accessibilityGranted {
+        if !controller.permissions.accessibilityGranted {
             Button("Grant Accessibility Access…") {
                 Permissions.promptAccessibility()
                 Permissions.openAccessibilitySettings()
@@ -140,16 +140,16 @@ private struct MenuContent: View {
 
         Divider()
 
-        Button("Fix a Word…") { controller.fixWord() }
-        Button("Fix a Name…") { controller.fixName() }
-        Button("Open Vocabulary File… (\(controller.vocabularySummary))") { controller.editVocabulary() }
+        Button("Fix a Word…") { controller.vocabulary.fixWord(lastDictation: controller.lastTranscript) }
+        Button("Fix a Name…") { controller.vocabulary.fixName(lastDictation: controller.lastTranscript) }
+        Button("Open Vocabulary File… (\(controller.vocabulary.summary))") { controller.vocabulary.openFile() }
         Toggle(
-            settings.useContactNames && controller.contactNameCount > 0
-                ? "Use Contact Names (\(controller.contactNameCount) names)"
+            settings.useContactNames && controller.vocabulary.contactNameCount > 0
+                ? "Use Contact Names (\(controller.vocabulary.contactNameCount) names)"
                 : "Use Contact Names",
             isOn: $settings.useContactNames
         )
-        if controller.contactsDenied {
+        if controller.vocabulary.contactsDenied {
             Button("Contacts Access Is Off. Open Settings…") { Permissions.openContactsSettings() }
         }
 
