@@ -28,9 +28,11 @@ public struct DictationFlow<Clip, Output> {
     }
 
     public enum Event {
-        case press(Readiness)
+        /// Times are when the key itself moved: switching the microphone on can take a while,
+        /// and mustn't make a hold look like a tap.
+        case press(Readiness, at: TimeInterval)
         case release(at: TimeInterval)
-        case recordingStarted(at: TimeInterval)
+        case recordingStarted
         case recordingFailed(String)
         case secondTapExpired(Int)
         /// Esc, or the key turned out to be part of a shortcut.
@@ -75,6 +77,7 @@ public struct DictationFlow<Clip, Output> {
     private var jobs: [Job] = []
     /// The last recording that couldn't be transcribed, kept so it can be retried.
     private var failedJob: Job?
+    private var pressedAt: TimeInterval = 0
     private var lastTap = 0
     private var lastJob = 0
 
@@ -86,12 +89,12 @@ public struct DictationFlow<Clip, Output> {
 
     public mutating func handle(_ event: Event) -> [Effect] {
         switch event {
-        case .press(let readiness):
-            return press(readiness)
+        case .press(let readiness, let time):
+            return press(readiness, at: time)
 
-        case .recordingStarted(let time):
+        case .recordingStarted:
             guard recording == .starting else { return [] }
-            recording = .holding(since: time)
+            recording = .holding(since: pressedAt)
             return []
 
         case .recordingFailed(let message):
@@ -132,7 +135,9 @@ public struct DictationFlow<Clip, Output> {
 
         case .failed(let id, let message):
             guard let index = jobs.firstIndex(where: { $0.id == id }) else { return [] }
-            failedJob = jobs.remove(at: index)
+            let job = jobs.remove(at: index)
+            // A failed retry doesn't push out a newer recording that failed meanwhile.
+            if job.id > failedJob?.id ?? 0 { failedJob = job }
             return [.showError(message)] + pasteFinished()
 
         case .retry:
@@ -154,7 +159,7 @@ public struct DictationFlow<Clip, Output> {
         return effects
     }
 
-    private mutating func press(_ readiness: Readiness) -> [Effect] {
+    private mutating func press(_ readiness: Readiness, at time: TimeInterval) -> [Effect] {
         switch recording {
         case .awaitingSecondTap:
             recording = .handsFree
@@ -174,6 +179,7 @@ public struct DictationFlow<Clip, Output> {
             return [.showError(message)]
         case .ready:
             recording = .starting
+            pressedAt = time
             return [.startRecording]
         }
     }

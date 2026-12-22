@@ -78,9 +78,9 @@ final class DictationController: ObservableObject {
 
     // MARK: - Input
 
-    func press() { send(.press(readiness())) }
+    func press(at time: TimeInterval) { send(.press(readiness(), at: time)) }
 
-    func release() { send(.release(at: Self.now)) }
+    func release(at time: TimeInterval) { send(.release(at: time)) }
 
     /// Returns false if there was nothing to cancel.
     @discardableResult
@@ -99,8 +99,6 @@ final class DictationController: ObservableObject {
     }
 
     // MARK: - Flow
-
-    private static var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
 
     private func send(_ event: DictationFlow<Clip, Output>.Event) {
         for effect in flow.handle(event) { perform(effect) }
@@ -134,6 +132,7 @@ final class DictationController: ObservableObject {
         } else {
             new = .idle
         }
+        if case .error = new, errorTimeout == nil { hideErrorLater() }
         guard new != display else { return }
         let wasIdle = display == .idle
         display = new
@@ -142,20 +141,31 @@ final class DictationController: ObservableObject {
 
     /// Shows a message in the pill and the menu for a few seconds.
     func showError(_ message: String) {
+        clearError()
         error = message
-        errorTimeout?.cancel()
+        updateDisplay()
+    }
+
+    /// Runs once the message is on screen: one that arrives while you're recording waits until you finish.
+    private func hideErrorLater() {
         let work = DispatchWorkItem { [weak self] in
-            self?.error = nil
+            self?.clearError()
             self?.updateDisplay()
         }
         errorTimeout = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: work)
-        updateDisplay()
+    }
+
+    private func clearError() {
+        error = nil
+        errorTimeout?.cancel()
+        errorTimeout = nil
     }
 
     // MARK: - Recording
 
     private func startRecording() {
+        let start = Date()
         do {
             try recorder.start(deviceUID: settings.inputDeviceUID)
         } catch {
@@ -171,8 +181,9 @@ final class DictationController: ObservableObject {
                 logger.error("Computer audio unavailable: \(error.localizedDescription, privacy: .public)")
             }
         }
-        error = nil  // don't let an old message cover this dictation
-        send(.recordingStarted(at: Self.now))
+        clearError()  // don't let an old message cover this dictation
+        logger.info("Recording started in \(Date().timeIntervalSince(start), format: .fixed(precision: 2))s")
+        send(.recordingStarted)
         if settings.smartSpacing { FocusedTextReader.prepareFrontmostApp() }
         meter.reset()
         SoundEffect.start.play(if: settings.playSounds)

@@ -72,8 +72,9 @@ final class HotkeyMonitor {
         }
     }
 
-    var onPress: (() -> Void)?
-    var onRelease: (() -> Void)?
+    /// The trigger went down or up, and when (seconds since startup).
+    var onPress: ((TimeInterval) -> Void)?
+    var onRelease: ((TimeInterval) -> Void)?
     /// Another key was pressed while a modifier trigger was held (e.g. ⌥+letter):
     /// the user is typing a shortcut, not dictating.
     var onInterrupt: (() -> Void)?
@@ -139,6 +140,15 @@ final class HotkeyMonitor {
         isDown = false
     }
 
+    /// When the key moved, which can be well before we hear about it if the app was busy.
+    private static func time(of event: CGEvent) -> TimeInterval {
+        // Events made by other software may have no time.
+        guard event.timestamp > 0, let time = NSEvent(cgEvent: event)?.timestamp else {
+            return ProcessInfo.processInfo.systemUptime
+        }
+        return time
+    }
+
     private func handle(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
         // macOS disables slow taps; turn ourselves back on.
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
@@ -162,11 +172,11 @@ final class HotkeyMonitor {
                 let isRepeat = event.getIntegerValueField(.keyboardEventAutorepeat) != 0
                 if !isRepeat && !isDown {
                     isDown = true
-                    onPress?()
+                    onPress?(Self.time(of: event))
                 }
             } else if isDown {
                 isDown = false
-                onRelease?()
+                onRelease?(Self.time(of: event))
             }
             return nil  // swallow: F18 should never reach other apps
         }
@@ -176,10 +186,10 @@ final class HotkeyMonitor {
             modifierDown = pressed
             if pressed && !isDown {
                 isDown = true
-                onPress?()
+                onPress?(Self.time(of: event))
             } else if !pressed && isDown {
                 isDown = false
-                onRelease?()
+                onRelease?(Self.time(of: event))
             }
             return Unmanaged.passUnretained(event)
         }

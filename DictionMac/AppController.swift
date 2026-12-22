@@ -46,8 +46,8 @@ final class AppController: ObservableObject {
 
         dictation.isHoldingModifier = { [weak self] in self?.hotkey.isHoldingModifier ?? false }
 
-        hotkey.onPress = { [weak self] in self?.dictation.press() }
-        hotkey.onRelease = { [weak self] in self?.dictation.release() }
+        hotkey.onPress = { [weak self] time in self?.dictation.press(at: time) }
+        hotkey.onRelease = { [weak self] time in self?.dictation.release(at: time) }
         hotkey.onInterrupt = { [weak self] in self?.dictation.cancel() }
         hotkey.onEscape = { [weak self] in self?.dictation.cancel() ?? false }
         hotkey.onUserInput = { [weak self] in self?.dictation.userTyped() }
