@@ -210,32 +210,47 @@ struct TranscriberIntegrationTests {
         var plain: [String: String] = [:]
         let base = ParakeetTranscriber(model: .ultra)
         try await base.prepare { _ in }
-        for (voice, rate) in voices {
-            for sentence in everyday + withNames {
-                let key = "\(voice ?? "default")/\(rate ?? 0): \(sentence)"
-                audio[key] = try synthesize(sentence, voice: voice, rate: rate)
-                plain[key] = try await base.transcribe(audio[key]!)
+        let spoken = voices.flatMap { voice, rate in (everyday + withNames).map { ($0, voice, rate) } }
+        // Speaking them takes longest. Four at a time leaves the Mac usable.
+        let workers = 4
+        try await withThrowingTaskGroup(of: [(String, RecordedAudio, String)].self) { group in
+            for worker in 0..<workers {
+                group.addTask {
+                    var results: [(String, RecordedAudio, String)] = []
+                    for index in stride(from: worker, to: spoken.count, by: workers) {
+                        let (sentence, voice, rate) = spoken[index]
+                        let clip = try synthesize(sentence, voice: voice, rate: rate)
+                        let key = "\(voice ?? "default")/\(rate ?? 0): \(sentence)"
+                        results.append((key, clip, try await base.transcribe(clip)))
+                    }
+                    return results
+                }
+            }
+            for try await results in group {
+                for (key, clip, text) in results { (audio[key], plain[key]) = (clip, text) }
             }
         }
+        #expect(audio.count == spoken.count)
         let everydayKeys = audio.keys.filter { key in everyday.contains { key.hasSuffix(": " + $0) } }.sorted()
         let nameKeys = audio.keys.filter { key in withNames.contains { key.hasSuffix(": " + $0) } }.sorted()
 
-        for (label, thresholds, guarded) in [
-            ("recall", VocabularyBoostingSession.Thresholds.recall, false),
-            ("recall+guard", .recall, true),
-        ] {
+        // Fixed from here on, so both runs can read them at once.
+        let (clips, unboosted) = (audio, plain)
+        @Sendable func check(_ label: String, _ thresholds: VocabularyBoostingSession.Thresholds, guarded: Bool)
+            async throws
+        {
             let transcriber = ParakeetTranscriber(model: .ultra, boostThresholds: thresholds)
             try await transcriber.prepare { _ in }
             await transcriber.setCommonWordCheck(guarded ? isCommonWord : nil)
             await transcriber.setVocabulary(standard: names, casual: names)
             var broken = 0, fixed = 0, missed = 0
             for key in everydayKeys {
-                let after = try await transcriber.transcribe(audio[key]!, boost: .casual)
-                guard after != plain[key] else { continue }
-                print("E2E [\(label)] CHANGED: \(plain[key]!) -> \(after)")
+                let after = try await transcriber.transcribe(clips[key]!, boost: .casual)
+                guard after != unboosted[key] else { continue }
+                print("E2E [\(label)] CHANGED: \(unboosted[key]!) -> \(after)")
                 // Count it as broken only if a real word was lost (a misheard non-word may still change).
                 var remaining = ParakeetTranscriber.words(after).map { $0.lowercased() }
-                for word in ParakeetTranscriber.words(plain[key]!).map({ $0.lowercased() }) {
+                for word in ParakeetTranscriber.words(unboosted[key]!).map({ $0.lowercased() }) {
                     if let i = remaining.firstIndex(of: word) {
                         remaining.remove(at: i)
                     } else if await isCommonWord(word) {
@@ -244,17 +259,20 @@ struct TranscriberIntegrationTests {
                 }
             }
             for key in nameKeys {
-                let after = try await transcriber.transcribe(audio[key]!, boost: .casual)
+                let after = try await transcriber.transcribe(clips[key]!, boost: .casual)
                 for name in names.map(\.text) where key.contains(name) {
-                    if !plain[key]!.contains(name) { missed += 1; if after.contains(name) { fixed += 1 } }
+                    if !unboosted[key]!.contains(name) { missed += 1; if after.contains(name) { fixed += 1 } }
                 }
-                if after != plain[key] { print("E2E [\(label)] names: \(plain[key]!) -> \(after)") }
+                if after != unboosted[key] { print("E2E [\(label)] names: \(unboosted[key]!) -> \(after)") }
             }
             print(
                 "E2E [\(label)] everyday sentences with a real word replaced: \(broken) of \(everydayKeys.count); names fixed: \(fixed) of \(missed)"
             )
             if guarded { #expect(broken == 0) }
         }
+        async let unguarded: Void = check("recall", .recall, guarded: false)
+        async let guarded: Void = check("recall+guard", .recall, guarded: true)
+        _ = try await (unguarded, guarded)
     }
 
     /// Meeting Mode pipeline: two streams (mic = Me, computer = Them) arrive in half-second
