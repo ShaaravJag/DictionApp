@@ -13,6 +13,7 @@ final class MeetingController: ObservableObject {
     @Published private(set) var lastTranscript: String?
     private var lastURL: URL?
     private var clock: Timer?
+    private var saving: Task<Void, Never>?
 
     private let settings: AppSettings
     private let vocabulary: VocabularyController
@@ -59,16 +60,24 @@ final class MeetingController: ObservableObject {
             && (!current.capturesComputerAudio || (current.elapsed > 20 && !current.hasHeardComputerAudio))
     }
 
+    /// Stops recording and saves the transcript. If it's already being saved, waits for that.
     func stop() async {
-        guard let recorder = current else { return }
+        guard let recorder = current else {
+            await saving?.value
+            return
+        }
         clock?.invalidate()
         clock = nil
         current = nil
         isSaving = true
-        lastTranscript = await recorder.stop()
-        lastURL = recorder.fileURL
-        isSaving = false
-        isMissingComputerAudio = false
+        let save = Task {
+            lastTranscript = await recorder.stop()
+            lastURL = recorder.fileURL
+            isSaving = false
+            isMissingComputerAudio = false
+        }
+        saving = save
+        await save.value
     }
 
     func copyLastTranscript() {

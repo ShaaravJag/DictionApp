@@ -22,11 +22,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         MainActor.assumeIsolated { AppController.shared.start() }
     }
 
-    /// Quitting mid-meeting finishes and saves the transcript first.
+    /// Quitting while a meeting is recording or being saved finishes the transcript first.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         MainActor.assumeIsolated {
             let controller = AppController.shared
-            guard controller.meetings.current != nil else { return .terminateNow }
+            guard controller.meetings.isActive else { return .terminateNow }
             Task { @MainActor in
                 await controller.meetings.stop()
                 NSApp.reply(toApplicationShouldTerminate: true)
