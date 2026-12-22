@@ -92,19 +92,19 @@ private struct MenuContent: View {
             .disabled(controller.meetings.isSaving)
         }
         if controller.meetings.lastTranscript != nil {
-            Button("Copy Last Meeting Transcript") { controller.copyLastMeetingTranscript() }
+            Button("Copy Last Meeting Transcript") { controller.meetings.copyLastTranscript() }
         }
         Button("Open Meetings Folder") { controller.meetings.openFolder() }
 
         Divider()
 
-        if let last = controller.lastTranscript {
+        if let last = controller.dictation.lastTranscript {
             Text("Last: \(last.count > 60 ? String(last.prefix(60)) + "…" : last)")
-            if let timing = controller.lastTiming {
+            if let timing = controller.dictation.lastTiming {
                 Text(timing)
             }
-            Button("Paste Last Dictation") { controller.pasteLastTranscript() }
-            Button("Copy Last Dictation") { controller.copyLastTranscript() }
+            Button("Paste Last Dictation") { controller.dictation.pasteLastTranscript() }
+            Button("Copy Last Dictation") { controller.dictation.copyLastTranscript() }
             Divider()
         }
 
@@ -140,8 +140,8 @@ private struct MenuContent: View {
 
         Divider()
 
-        Button("Fix a Word…") { controller.vocabulary.fixWord(lastDictation: controller.lastTranscript) }
-        Button("Fix a Name…") { controller.vocabulary.fixName(lastDictation: controller.lastTranscript) }
+        Button("Fix a Word…") { controller.vocabulary.fixWord(lastDictation: controller.dictation.lastTranscript) }
+        Button("Fix a Name…") { controller.vocabulary.fixName(lastDictation: controller.dictation.lastTranscript) }
         Button("Open Vocabulary File… (\(controller.vocabulary.summary))") { controller.vocabulary.openFile() }
         Toggle(
             settings.useContactNames && controller.vocabulary.contactNameCount > 0

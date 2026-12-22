@@ -8,7 +8,7 @@ final class OverlayController {
     private let panel: NSPanel
     private static let size = NSSize(width: 240, height: 44)
 
-    init(controller: AppController) {
+    init(dictation: DictationController) {
         panel = NSPanel(
             contentRect: NSRect(origin: .zero, size: Self.size),
             styleMask: [.borderless, .nonactivatingPanel],
@@ -23,7 +23,7 @@ final class OverlayController {
         panel.hasShadow = false
         panel.ignoresMouseEvents = true
         panel.hidesOnDeactivate = false
-        panel.contentView = NSHostingView(rootView: PillView().environmentObject(controller))
+        panel.contentView = NSHostingView(rootView: PillView(dictation: dictation))
     }
 
     func show() {
@@ -45,7 +45,7 @@ final class OverlayController {
 }
 
 private struct PillView: View {
-    @EnvironmentObject var controller: AppController
+    @ObservedObject var dictation: DictationController
 
     var body: some View {
         HStack(spacing: 10) {
@@ -59,18 +59,15 @@ private struct PillView: View {
     }
 
     @ViewBuilder private var content: some View {
-        switch controller.phase {
+        switch dictation.display {
         case .recording(let handsFree):
             if handsFree {
                 Image(systemName: "lock.fill").font(.system(size: 11)).foregroundStyle(.white.opacity(0.8))
             }
-            LevelBars(levels: controller.levels)
+            LevelBars(meter: dictation.meter)
         case .transcribing:
             ProgressView().controlSize(.small).tint(.white)
             Text("Transcribing").font(.system(size: 12, weight: .medium)).foregroundStyle(.white.opacity(0.8))
-        case .loadingModel:
-            ProgressView().controlSize(.small).tint(.white)
-            Text("Loading model").font(.system(size: 12, weight: .medium)).foregroundStyle(.white.opacity(0.8))
         case .error(let message):
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
             Text(message).font(.system(size: 11)).foregroundStyle(.white).lineLimit(1).truncationMode(.tail)
@@ -81,17 +78,17 @@ private struct PillView: View {
 }
 
 private struct LevelBars: View {
-    let levels: [Float]
+    @ObservedObject var meter: LevelMeter
 
     var body: some View {
         HStack(spacing: 3) {
-            ForEach(levels.indices, id: \.self) { index in
+            ForEach(meter.levels.indices, id: \.self) { index in
                 Capsule()
                     .fill(.white)
-                    .frame(width: 3, height: 4 + CGFloat(levels[index]) * 18)
+                    .frame(width: 3, height: 4 + CGFloat(meter.levels[index]) * 18)
             }
         }
         .frame(height: 22)
-        .animation(.easeOut(duration: 0.08), value: levels)
+        .animation(.easeOut(duration: 0.08), value: meter.levels)
     }
 }

@@ -7,12 +7,14 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		05D61E0AC44BD656F8F8A12E /* DictationController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 724678E12F88A43191B5C764 /* DictationController.swift */; };
 		0EC4150E04C063BF1BD3E570 /* ContactsNameSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CF9A61D984A8B9DF360E11C /* ContactsNameSource.swift */; };
 		164148A433A58A8C04104412 /* Permissions.swift in Sources */ = {isa = PBXBuildFile; fileRef = B80120800563330B124B9421 /* Permissions.swift */; };
 		27C8A150D309420620D96233 /* DictionMacApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57FD2D855DEF381D8D73FC47 /* DictionMacApp.swift */; };
 		2C32D7020ABE3FECFDD0FDE8 /* VocabularyStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADEE8203DCF3BB7EF8E1C170 /* VocabularyStore.swift */; };
 		41DB8B010BAD40C113309619 /* OverlayController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C62502889C20C2813FB95A55 /* OverlayController.swift */; };
 		44E36237B2AD7E1CEB846D28 /* PermissionsMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5F45665C2A8D759ACF9DFD /* PermissionsMonitor.swift */; };
+		4A2C5FC8298CC22050264103 /* SpeechEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5359C4981E5382627DF0C6A /* SpeechEngine.swift */; };
 		4AD772023CB9FB6F4550179D /* AppController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55847E9059F8B2DCE32491D8 /* AppController.swift */; };
 		4CF4246E1B0B305DEAEB382F /* MeetingRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 452E5CC542CA7201420555AC /* MeetingRecorder.swift */; };
 		78462192891FAB31FE75AEE7 /* TextInserter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8165C05037F503630B70E8BB /* TextInserter.swift */; };
@@ -20,6 +22,7 @@
 		84362694EBC49F9546EC6266 /* MeetingController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFEE2F335BFF4DD3EA16D513 /* MeetingController.swift */; };
 		9724DCD80556A75D27D6EA69 /* VocabularyController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9E537C6646776BF0D285388 /* VocabularyController.swift */; };
 		BA3CCBE17FD68D05EFFC3524 /* DictationKeyRemapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72A64C7BF36DD86537E191F9 /* DictationKeyRemapper.swift */; };
+		BE6D9FBF91258A8F9DA795FD /* SoundEffect.swift in Sources */ = {isa = PBXBuildFile; fileRef = C614B98165FC7C4FC93F6919 /* SoundEffect.swift */; };
 		C97595630C5659593AD8366E /* HotkeyMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99A5CCEACE051C9B0699304E /* HotkeyMonitor.swift */; };
 		D12C05524AF65BBD69629ED2 /* SecureInputWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD6B845AC7149B181BBCAAC4 /* SecureInputWatcher.swift */; };
 		E8AAB3D480C1C1399C3AB9C4 /* DictationCore in Frameworks */ = {isa = PBXBuildFile; productRef = A1670DB071226207118D0F0C /* DictationCore */; };
@@ -32,6 +35,7 @@
 		4CF9A61D984A8B9DF360E11C /* ContactsNameSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContactsNameSource.swift; sourceTree = "<group>"; };
 		55847E9059F8B2DCE32491D8 /* AppController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppController.swift; sourceTree = "<group>"; };
 		57FD2D855DEF381D8D73FC47 /* DictionMacApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictionMacApp.swift; sourceTree = "<group>"; };
+		724678E12F88A43191B5C764 /* DictationController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationController.swift; sourceTree = "<group>"; };
 		72A64C7BF36DD86537E191F9 /* DictationKeyRemapper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationKeyRemapper.swift; sourceTree = "<group>"; };
 		8165C05037F503630B70E8BB /* TextInserter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextInserter.swift; sourceTree = "<group>"; };
 		8A5F45665C2A8D759ACF9DFD /* PermissionsMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionsMonitor.swift; sourceTree = "<group>"; };
@@ -43,7 +47,9 @@
 		B80120800563330B124B9421 /* Permissions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Permissions.swift; sourceTree = "<group>"; };
 		BD6B845AC7149B181BBCAAC4 /* SecureInputWatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SecureInputWatcher.swift; sourceTree = "<group>"; };
 		BFEE2F335BFF4DD3EA16D513 /* MeetingController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeetingController.swift; sourceTree = "<group>"; };
+		C614B98165FC7C4FC93F6919 /* SoundEffect.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundEffect.swift; sourceTree = "<group>"; };
 		C62502889C20C2813FB95A55 /* OverlayController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverlayController.swift; sourceTree = "<group>"; };
+		E5359C4981E5382627DF0C6A /* SpeechEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechEngine.swift; sourceTree = "<group>"; };
 		F9E537C6646776BF0D285388 /* VocabularyController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VocabularyController.swift; sourceTree = "<group>"; };
 		FEF558BBC19D9A1E0E53EBBF /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -66,6 +72,7 @@
 				55847E9059F8B2DCE32491D8 /* AppController.swift */,
 				FEF558BBC19D9A1E0E53EBBF /* AppSettings.swift */,
 				4CF9A61D984A8B9DF360E11C /* ContactsNameSource.swift */,
+				724678E12F88A43191B5C764 /* DictationController.swift */,
 				72A64C7BF36DD86537E191F9 /* DictationKeyRemapper.swift */,
 				57FD2D855DEF381D8D73FC47 /* DictionMacApp.swift */,
 				A9743F633418525233372BCA /* FocusedTextReader.swift */,
@@ -77,6 +84,8 @@
 				B80120800563330B124B9421 /* Permissions.swift */,
 				8A5F45665C2A8D759ACF9DFD /* PermissionsMonitor.swift */,
 				BD6B845AC7149B181BBCAAC4 /* SecureInputWatcher.swift */,
+				C614B98165FC7C4FC93F6919 /* SoundEffect.swift */,
+				E5359C4981E5382627DF0C6A /* SpeechEngine.swift */,
 				8165C05037F503630B70E8BB /* TextInserter.swift */,
 				F9E537C6646776BF0D285388 /* VocabularyController.swift */,
 				ADEE8203DCF3BB7EF8E1C170 /* VocabularyStore.swift */,
@@ -176,6 +185,7 @@
 				4AD772023CB9FB6F4550179D /* AppController.swift in Sources */,
 				F19B3E8EB53DFA6DB4727FE9 /* AppSettings.swift in Sources */,
 				0EC4150E04C063BF1BD3E570 /* ContactsNameSource.swift in Sources */,
+				05D61E0AC44BD656F8F8A12E /* DictationController.swift in Sources */,
 				BA3CCBE17FD68D05EFFC3524 /* DictationKeyRemapper.swift in Sources */,
 				27C8A150D309420620D96233 /* DictionMacApp.swift in Sources */,
 				7D5850C1F87B0A044F07775B /* FocusedTextReader.swift in Sources */,
@@ -186,6 +196,8 @@
 				164148A433A58A8C04104412 /* Permissions.swift in Sources */,
 				44E36237B2AD7E1CEB846D28 /* PermissionsMonitor.swift in Sources */,
 				D12C05524AF65BBD69629ED2 /* SecureInputWatcher.swift in Sources */,
+				BE6D9FBF91258A8F9DA795FD /* SoundEffect.swift in Sources */,
+				4A2C5FC8298CC22050264103 /* SpeechEngine.swift in Sources */,
 				78462192891FAB31FE75AEE7 /* TextInserter.swift in Sources */,
 				9724DCD80556A75D27D6EA69 /* VocabularyController.swift in Sources */,
 				2C32D7020ABE3FECFDD0FDE8 /* VocabularyStore.swift in Sources */,

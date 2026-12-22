@@ -58,27 +58,27 @@ Every task ends with a passing `scripts/check.sh` (from Task 3 on) and its own c
 
 ## Phase 3: Split `AppController`, same behavior
 
-- [ ] **Task 9: Move settings into `AppSettings`** (R4)
+- [x] **Task 9: Move settings into `AppSettings`** (R4)
   - Acceptance: every setting loads and saves under its current key; changing the key or model still takes effect at once
   - Verify: tests load a settings store written in today's format; the menu toggles work
   - Depends on: 8
   - Files: `SettingsStore.swift` and tests (core: keys, defaults, reading and writing), `AppSettings.swift`, `AppController.swift`, `DictionMacApp.swift`
-- [ ] **Task 10: Move permissions and vocabulary out** (R4)
+- [x] **Task 10: Move permissions and vocabulary out** (R4)
   - Acceptance: `PermissionsMonitor` and `VocabularyController` own their state; Fix a Word, Fix a Name and contact names work as before
   - Verify: the check passes; menu status and the vocabulary summary update live
   - Depends on: 9
   - Files: `PermissionsMonitor.swift`, `VocabularyController.swift`, `AppController.swift`, `DictionMacApp.swift`
-- [ ] **Task 11: Move meetings into `MeetingController`** (R4)
+- [x] **Task 11: Move meetings into `MeetingController`** (R4)
   - Acceptance: start, stop, the clock, warnings and save-on-quit work as before; dictation still pauses during a meeting
   - Verify: the check passes; a short real meeting saves a transcript
   - Depends on: 10
   - Files: `MeetingController.swift`, `AppController.swift`, `DictionMacApp.swift`
-- [ ] **Task 12: Describe today's dictation rules in `DictationFlow`** (R4)
+- [x] **Task 12: Describe today's dictation rules in `DictationFlow`** (R4)
   - Acceptance: hold, tap, double-tap, Esc, shortcut interruption, too-short clips, errors and meetings are all covered, matching today's behavior
   - Verify: unit tests for each rule
   - Depends on: 11
   - Files: `DictationFlow.swift` and tests (core)
-- [ ] **Task 13: Run dictation through `DictationFlow`** (R4)
+- [x] **Task 13: Run dictation through `DictationFlow`** (R4)
   - Acceptance: `DictationController` carries out the effects; `AppController` has no recording, transcription, meeting, permission or settings-storage logic
   - Verify: the check with `--models` passes; the app launches; the menu and pill show each state
   - Depends on: 12

@@ -71,6 +71,12 @@ final class MeetingController: ObservableObject {
         isMissingComputerAudio = false
     }
 
+    func copyLastTranscript() {
+        guard let lastTranscript else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(lastTranscript, forType: .string)
+    }
+
     func openFolder() {
         if let lastURL, FileManager.default.fileExists(atPath: lastURL.path) {
             NSWorkspace.shared.activateFileViewerSelecting([lastURL])
