@@ -26,6 +26,7 @@ The menu bar icon has: last dictation (paste/copy), hotkey choice, microphone, c
 Menu → **Start Meeting Transcript** transcribes until you stop it. With computer audio on, lines are labelled Me (your mic) and Them (the Mac's audio).
 
 - Saved as Markdown in `~/Documents/DictionApp Meetings/`, line by line as people speak, then tidied when you stop.
+- If a microphone or speaker connects or disconnects, recording carries on with the new one.
 - Audio is never saved. Dictation is paused during a meeting, and quitting saves the transcript first.
 - Let people know you're recording.
 

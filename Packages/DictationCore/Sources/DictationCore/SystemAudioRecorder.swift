@@ -20,15 +20,20 @@
     /// Same shape as `AudioRecorder`: `start()`, `drain()`, `stop()`. Audio is mono float at the
     /// output device's rate. The first start asks for "System Audio Recording" permission; if it's
     /// denied, macOS delivers silence rather than an error, so callers watch `hasHeardAudio`.
+    /// If the output device changes during a recording, it carries on with the new one.
+    ///
+    /// Call it from the main thread.
     public final class SystemAudioRecorder: @unchecked Sendable {
         private let lock = NSLock()
-        private var samples: [Float] = []
-        private var sampleRate: Double = 48_000
         private var heardAudio = false
+        private let captured = CaptureBuffer()
 
         private var tapID = AudioObjectID(kAudioObjectUnknown)
         private var aggregateID = AudioObjectID(kAudioObjectUnknown)
         private var procID: AudioDeviceIOProcID?
+        /// The output device being used as the clock.
+        private var outputUID: String?
+        private var isWatchingOutput = false
         private let queue = DispatchQueue(label: "com.dictionapp.system-audio", qos: .userInitiated)
 
         /// Called on the audio thread with a 0...1 loudness value.
@@ -36,18 +41,23 @@
 
         public init() {}
 
-        public var isRecording: Bool { procID != nil }
+        public private(set) var isRecording = false
 
         /// True once any non-silent sample has arrived (false usually means permission is off).
         public var hasHeardAudio: Bool { lock.withLock { heardAudio } }
 
         public func start() throws {
-            guard procID == nil else { return }
-            lock.withLock {
-                samples.removeAll(keepingCapacity: true)
-                heardAudio = false
-            }
+            guard !isRecording else { return }
+            lock.withLock { heardAudio = false }
+            // Audio may only arrive once something plays, so count from now.
+            let now = ProcessInfo.processInfo.systemUptime
+            try startCapture { [captured] in captured.start(sampleRate: $0, at: now) }
+            isRecording = true
+            watchOutputDevice()
+        }
 
+        /// - Parameter prepare: gets the sample rate just before audio starts arriving.
+        private func startCapture(prepare: (Double) -> Void) throws {
             do {
                 // 1. A private mono tap of all system audio, except our own sounds.
                 let excluded = Self.ownProcessObject().map { [$0] } ?? []
@@ -60,9 +70,10 @@
 
                 // 2. A private aggregate device that contains the tap, clocked by the output device.
                 let outputUID = try Self.defaultOutputDeviceUID()
+                self.outputUID = outputUID
                 let aggregate: [String: Any] = [
                     kAudioAggregateDeviceNameKey: "DictionApp Meeting Capture",
-                    kAudioAggregateDeviceUIDKey: UUID().uuidString,
+                    kAudioAggregateDeviceUIDKey: "\(AudioDevices.ownUIDPrefix)-\(UUID().uuidString)",
                     kAudioAggregateDeviceMainSubDeviceKey: outputUID,
                     kAudioAggregateDeviceIsPrivateKey: true,
                     kAudioAggregateDeviceIsStackedKey: false,
@@ -83,7 +94,7 @@
                     format.mFormatFlags & kAudioFormatFlagIsFloat != 0,
                     format.mBitsPerChannel == 32
                 else { throw SystemAudioError.unsupportedFormat }
-                sampleRate = format.mSampleRate
+                prepare(format.mSampleRate)
                 let interleaved = format.mFormatFlags & kAudioFormatFlagIsNonInterleaved == 0
                 let channelsPerFrame = Int(max(1, format.mChannelsPerFrame))
 
@@ -97,24 +108,53 @@
                 procID = proc
                 try check("start device", AudioDeviceStart(aggregateID, proc))
             } catch {
-                stop()
+                stopCapture()
                 throw error
             }
         }
 
-        /// Returns everything captured since the last drain and clears it.
-        public func drain() -> RecordedAudio {
-            let captured = lock.withLock {
-                let out = samples
-                samples.removeAll(keepingCapacity: true)
-                return out
+        // MARK: - Output device changes
+
+        /// Once per recorder and never removed: from Swift, removing a listener block reports
+        /// success but leaves it in place, so a new one each time would pile up.
+        private func watchOutputDevice() {
+            guard !isWatchingOutput else { return }
+            isWatchingOutput = true
+            var addr = Self.address(kAudioHardwarePropertyDefaultSystemOutputDevice)
+            AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &addr, .main) {
+                [weak self] _, _ in self?.outputDeviceChanged()
             }
-            return RecordedAudio(samples: captured, sampleRate: sampleRate)
         }
+
+        private func outputDeviceChanged() {
+            guard isRecording, (try? Self.defaultOutputDeviceUID()) != outputUID else { return }
+            stopCapture()
+            restart()
+        }
+
+        private func restart() {
+            guard isRecording, procID == nil else { return }
+            do {
+                try startCapture { [captured] in captured.resume(sampleRate: $0) }
+                log.info("Output device changed while recording")
+            } catch {
+                log.error("Computer audio lost, trying again: \(error.localizedDescription, privacy: .public)")
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.restart() }
+            }
+        }
+
+        /// Returns everything captured since the last drain and clears it.
+        public func drain() -> RecordedAudio { captured.drain() }
 
         /// Stops capturing and returns whatever hasn't been drained yet.
         @discardableResult
         public func stop() -> RecordedAudio {
+            isRecording = false
+            stopCapture()
+            return captured.drain()
+        }
+
+        private func stopCapture() {
             if aggregateID != kAudioObjectUnknown {
                 if let procID {
                     AudioDeviceStop(aggregateID, procID)
@@ -128,7 +168,6 @@
             procID = nil
             aggregateID = AudioObjectID(kAudioObjectUnknown)
             tapID = AudioObjectID(kAudioObjectUnknown)
-            return drain()
         }
 
         // MARK: - Audio thread
@@ -137,9 +176,11 @@
             let buffers = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: input))
             var mono: [Float] = []
 
+            // The tap's buffers come last. If the output device also has a microphone (a headset),
+            // that comes before them, and it isn't what we're here for.
             if interleaved {
                 // One buffer, channels interleaved frame by frame.
-                guard let buffer = buffers.first, let data = buffer.mData else { return }
+                guard let buffer = buffers.last, let data = buffer.mData else { return }
                 let count = Int(buffer.mDataByteSize) / MemoryLayout<Float>.size
                 let ptr = data.assumingMemoryBound(to: Float.self)
                 let frames = count / channels
@@ -151,7 +192,7 @@
                 }
             } else {
                 // One buffer per channel.
-                let valid = buffers.filter { $0.mData != nil }
+                let valid = buffers.suffix(channels).filter { $0.mData != nil }
                 guard let firstBuffer = valid.first else { return }
                 let frames = Int(firstBuffer.mDataByteSize) / MemoryLayout<Float>.size
                 mono = [Float](repeating: 0, count: frames)
@@ -173,10 +214,8 @@
                 sumSquares += v * v
                 if v != 0 { nonSilent = true }
             }
-            lock.withLock {
-                samples.append(contentsOf: mono)
-                if nonSilent { heardAudio = true }
-            }
+            captured.append(mono, at: ProcessInfo.processInfo.systemUptime)
+            if nonSilent { lock.withLock { heardAudio = true } }
             let rms = (sumSquares / Float(mono.count)).squareRoot()
             onLevel?(min(1, rms * 6))
         }

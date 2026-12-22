@@ -12,6 +12,9 @@
 
     /// Lists microphones and tells you when they connect or disconnect.
     public enum AudioDevices {
+        /// Starts the ID of the device `SystemAudioRecorder` makes, so it isn't offered as a microphone.
+        static let ownUIDPrefix = "DictionApp"
+
         public static func inputs() -> [InputDevice] {
             var addr = address(kAudioHardwarePropertyDevices)
             var size: UInt32 = 0
@@ -25,7 +28,7 @@
             return ids.compactMap { id in
                 guard hasInput(id), let uid = string(id, kAudioDevicePropertyDeviceUID),
                     let name = string(id, kAudioObjectPropertyName),
-                    !uid.contains("DictionApp")  // our own meeting capture device
+                    !uid.hasPrefix(ownUIDPrefix)
                 else { return nil }
                 return InputDevice(uid: uid, name: name)
             }

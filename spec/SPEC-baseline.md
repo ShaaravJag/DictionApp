@@ -108,7 +108,7 @@ static func droppingFinalPeriod(_ text: String) -> String
 - **Framework:** Swift Testing, in `Packages/DictationCore/Tests`.
 - **Unit tests:** every bug fix starts with a test that fails on today's logic. R5–R8 are covered through the logic moved into `DictationCore`.
 - **Real-model tests:** run before each install that changes audio or transcription code. They use synthetic voices, so they catch breakage but don't measure accuracy for the user's voice.
-- **By hand, in the real app:** hold to talk, double-tap, Esc, two quick dictations, a short meeting, and key remaps before and after quitting.
+- **By hand, in the real app:** hold to talk, double-tap, Esc, two quick dictations, a short meeting, a headset connected mid-meeting, and key remaps before and after quitting.
 - No coverage percentage. Each requirement needs a named test or a listed manual check.
 
 ## Boundaries

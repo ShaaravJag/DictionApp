@@ -114,4 +114,5 @@ Every task ends with a passing `scripts/check.sh` (from Task 3 on) and its own c
 - [ ] Two quick dictations in a row land in order
 - [ ] Copied text is still on the clipboard after dictating
 - [ ] A short meeting saves a transcript
+- [ ] Connecting AirPods (or another headset) during a meeting keeps both sides in the transcript
 - [ ] Other key remaps survive quitting DictionApp
