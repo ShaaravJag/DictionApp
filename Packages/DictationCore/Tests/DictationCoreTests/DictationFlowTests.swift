@@ -96,13 +96,6 @@ import Testing
         #expect(!flow.isRecording)
     }
 
-    @Test func failedTranscriptionIsReported() {
-        var flow = Flow()
-        _ = dictate("a", &flow)
-        #expect(flow.handle(.failed(1, message: "Oops")) == [.showError("Oops")])
-        #expect(!flow.isTranscribing)
-    }
-
     @Test func aResultIsPastedOnlyOnce() {
         var flow = Flow()
         _ = dictate("a", &flow)
@@ -110,10 +103,40 @@ import Testing
         #expect(flow.handle(.transcribed(1, "A")) == [])
     }
 
-    @Test func pressWhileTranscribingIsIgnored() {
+    // MARK: Dictating while transcribing
+
+    @Test func pressWhileTranscribingStartsANewRecording() {
         var flow = Flow()
         _ = dictate("a", &flow)
-        #expect(flow.handle(.press(.ready)) == [])
-        #expect(!flow.isRecording)
+        #expect(flow.handle(.press(.ready)) == [.startRecording])
+        #expect(flow.isRecording && flow.isTranscribing)
+    }
+
+    @Test func overlappingDictationsPasteInSpokenOrder() {
+        var flow = Flow()
+        #expect(dictate("a", &flow) == [.transcribe(1, "a")])
+        #expect(dictate("b", &flow, at: 2) == [.transcribe(2, "b")])
+        #expect(dictate("c", &flow, at: 4) == [.transcribe(3, "c")])
+        // Even if they finish out of order.
+        #expect(flow.handle(.transcribed(2, "B")) == [])
+        #expect(flow.handle(.transcribed(1, "A")) == [.paste("A"), .paste("B")])
+        #expect(flow.handle(.transcribed(3, "C")) == [.paste("C")])
+        #expect(!flow.isTranscribing)
+    }
+
+    @Test func aFailureDoesNotHoldUpLaterDictations() {
+        var flow = Flow()
+        _ = dictate("a", &flow)
+        _ = dictate("b", &flow, at: 2)
+        #expect(flow.handle(.transcribed(2, "B")) == [])
+        #expect(flow.handle(.failed(1, message: "Oops")) == [.showError("Oops"), .paste("B")])
+    }
+
+    @Test func cancelLeavesTheTranscriptionInProgressAlone() {
+        var flow = Flow()
+        _ = dictate("a", &flow)
+        _ = flow.handle(.press(.ready))
+        #expect(flow.handle(.cancel) == [.discardRecording])
+        #expect(flow.handle(.transcribed(1, "A")) == [.paste("A")])
     }
 }

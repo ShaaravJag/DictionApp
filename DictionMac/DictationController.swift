@@ -40,11 +40,16 @@ final class DictationController: ObservableObject {
     /// Whether a new dictation may start (model loaded, microphone allowed, no meeting).
     var readiness: () -> DictationFlow<Clip, Output>.Readiness = { .ready }
 
+    /// Whether a key is held that would turn our ⌘V into another shortcut.
+    var isHoldingModifier: () -> Bool = { false }
+
     private var flow = DictationFlow<Clip, Output>()
     private var error: String?
     private var errorTimeout: DispatchWorkItem?
     /// Clips are transcribed one after another.
     private var transcribing: Task<Void, Never>?
+    /// Pastes also happen one after another.
+    private var pasting: Task<Void, Never>?
 
     private let settings: AppSettings
     private let vocabulary: VocabularyController
@@ -112,7 +117,7 @@ final class DictationController: ObservableObject {
                 [weak self] in self?.send(.secondTapExpired(tap))
             }
         case .transcribe(let id, let clip): transcribe(id, clip)
-        case .paste(let output): paste(output)
+        case .paste(let output): enqueuePaste { $0.paste(output) }
         case .beep: NSSound.beep()
         case .showError(let message): showError(message)
         }
@@ -231,6 +236,18 @@ final class DictationController: ObservableObject {
         }
     }
 
+    /// Runs `paste` after earlier pastes have landed and it's safe to press ⌘V.
+    private func enqueuePaste(_ paste: @escaping @MainActor (DictationController) -> Void) {
+        let previous = pasting
+        pasting = Task { [weak self] in
+            await previous?.value
+            while let self, self.isHoldingModifier() || !self.inserter.hasSettled {
+                try? await Task.sleep(for: .milliseconds(20))
+            }
+            if let self { paste(self) }
+        }
+    }
+
     private func paste(_ output: Output) {
         var text = output.text
         var snapshot = FocusedTextReader.read()
@@ -271,7 +288,7 @@ final class DictationController: ObservableObject {
         guard let lastTranscript else { return }
         // Let the menu close and focus return to the previous app first.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
-            self?.inserter.insert(lastTranscript)
+            self?.enqueuePaste { $0.inserter.insert(lastTranscript) }
         }
     }
 }

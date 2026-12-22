@@ -40,6 +40,15 @@ enum HotkeyTrigger: String, CaseIterable, Identifiable {
 
     var isModifier: Bool { self != .dictationKey }
 
+    var modifierMask: CGEventFlags {
+        switch self {
+        case .dictationKey: return []
+        case .fn: return .maskSecondaryFn
+        case .rightOption: return .maskAlternate
+        case .rightCommand: return .maskCommand
+        }
+    }
+
     /// Whether the trigger modifier is down in a flagsChanged event.
     func isPressed(in flags: CGEventFlags) -> Bool {
         switch self {
@@ -57,7 +66,10 @@ enum HotkeyTrigger: String, CaseIterable, Identifiable {
 /// Callbacks are delivered on the main thread.
 final class HotkeyMonitor {
     var trigger: HotkeyTrigger = .dictationKey {
-        didSet { isDown = false }
+        didSet {
+            isDown = false
+            modifierDown = false
+        }
     }
 
     var onPress: (() -> Void)?
@@ -73,6 +85,15 @@ final class HotkeyMonitor {
     private var tap: CFMachPort?
     private var runLoopSource: CFRunLoopSource?
     private var isDown = false
+    /// Like `isDown`, but not reset when the key turns out to be part of a shortcut.
+    private var modifierDown = false
+
+    /// Whether a modifier trigger (Fn, right ⌥, right ⌘) is physically held. A ⌘V sent now
+    /// could be taken for a different shortcut. The 🎤 button isn't a modifier, so never true for it.
+    var isHoldingModifier: Bool {
+        // Also ask macOS, in case we missed the key going up.
+        modifierDown && !CGEventSource.flagsState(.combinedSessionState).isDisjoint(with: trigger.modifierMask)
+    }
 
     var isRunning: Bool { tap != nil }
 
@@ -152,6 +173,7 @@ final class HotkeyMonitor {
 
         if trigger.isModifier, type == .flagsChanged, keyCode == trigger.keyCode {
             let pressed = trigger.isPressed(in: event.flags)
+            modifierDown = pressed
             if pressed && !isDown {
                 isDown = true
                 onPress?()

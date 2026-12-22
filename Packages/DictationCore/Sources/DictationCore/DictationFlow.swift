@@ -64,9 +64,12 @@ public struct DictationFlow<Clip, Output> {
     private struct Job {
         let id: Int
         let clip: Clip
+        /// Set when it's done but an earlier dictation isn't.
+        var output: Output?
     }
 
     public private(set) var recording = Recording.off
+    /// Dictations not pasted yet, in the order they were spoken.
     private var jobs: [Job] = []
     private var lastTap = 0
     private var lastJob = 0
@@ -118,15 +121,26 @@ public struct DictationFlow<Clip, Output> {
             return [.transcribe(lastJob, clip)]
 
         case .transcribed(let id, let output):
-            guard jobs.contains(where: { $0.id == id }) else { return [] }
-            jobs.removeAll { $0.id == id }
-            return [.paste(output)]
+            guard let index = jobs.firstIndex(where: { $0.id == id }) else { return [] }
+            jobs[index].output = output
+            return pasteFinished()
 
         case .failed(let id, let message):
-            guard jobs.contains(where: { $0.id == id }) else { return [] }
-            jobs.removeAll { $0.id == id }
-            return [.showError(message)]
+            guard let index = jobs.firstIndex(where: { $0.id == id }) else { return [] }
+            jobs.remove(at: index)
+            return [.showError(message)] + pasteFinished()
+
         }
+    }
+
+    /// Pastes every finished dictation that has no unfinished one before it.
+    private mutating func pasteFinished() -> [Effect] {
+        var effects: [Effect] = []
+        while let output = jobs.first?.output {
+            effects.append(.paste(output))
+            jobs.removeFirst()
+        }
+        return effects
     }
 
     private mutating func press(_ readiness: Readiness) -> [Effect] {
@@ -148,7 +162,6 @@ public struct DictationFlow<Clip, Output> {
         case .unavailable(let message):
             return [.showError(message)]
         case .ready:
-            guard jobs.isEmpty else { return [] }
             recording = .starting
             return [.startRecording]
         }

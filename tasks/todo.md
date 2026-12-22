@@ -89,7 +89,7 @@ Every task ends with a passing `scripts/check.sh` (from Task 3 on) and its own c
 
 ## Phase 4: Never drop a dictation
 
-- [ ] **Task 14: Dictate while transcribing** (R5)
+- [x] **Task 14: Dictate while transcribing** (R5)
   - Acceptance: a press during transcription records at once; pastes keep spoken order, each exactly once; Esc cancels only the current recording
   - Verify: failing tests first; then paste while holding each of the four key choices
   - Depends on: 13

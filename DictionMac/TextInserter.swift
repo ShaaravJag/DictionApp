@@ -14,6 +14,13 @@ final class TextInserter {
     /// How long the target app gets to read the clipboard before we restore it.
     var restoreDelay: TimeInterval = 0.6
 
+    /// Time for an app to take in one paste before the next: until then it may not have read
+    /// the clipboard, or show the new text to `FocusedTextReader`.
+    private static let settleTime: TimeInterval = 0.25
+    private var lastPaste = Date.distantPast
+
+    var hasSettled: Bool { Date().timeIntervalSince(lastPaste) >= Self.settleTime }
+
     private let pasteboard: NSPasteboard
     private var loan = ClipboardLoan<Snapshot>()
     private var pendingRestore: DispatchWorkItem?
@@ -65,6 +72,7 @@ final class TextInserter {
         loan.wrote(changeCount: pasteboard.changeCount)
 
         Self.pressCommandV()
+        lastPaste = Date()
 
         // Give the clipboard back after the last paste, not between two close together.
         pendingRestore?.cancel()
