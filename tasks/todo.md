@@ -6,34 +6,34 @@ Every task ends with a passing `scripts/check.sh` (from Task 3 on) and its own c
 
 ## Phase 1: One codebase with a safety check
 
-- [ ] **Task 1: Land the unmerged work** (R1)
+- [x] **Task 1: Land the unmerged work** (R1)
   - Acceptance: the branch contains both meeting commits with their history, plus Fix a Word as its own commit; the main folder and other worktrees are untouched
   - Verify: all 104 unit tests pass; the app builds; the Fix a Word code matches the main folder's
   - Depends on: none
   - Files: merge of `claude/whisperflow-meeting-features-b9f44c`, plus the 5 Fix a Word files. Commit `spec/` and `tasks/` first
-- [ ] **Task 2: Apply the formatter** (R2)
+- [x] **Task 2: Apply the formatter** (R2)
   - Acceptance: `.swift-format` holds the agreed settings; the commit contains only formatting
   - Verify: strict formatting check is clean; 104 tests pass; the app builds
   - Depends on: 1
   - Files: `.swift-format`, then about 26 Swift files changed by the tool
-- [ ] **Task 3: Add `scripts/check.sh`** (R2)
+- [x] **Task 3: Add `scripts/check.sh`** (R2)
   - Acceptance: formatting, tests and build run at the same time and failures name the step; `--models` adds the real-model tests; under 60 s warm
   - Verify: passes clean; fails for a deliberately broken test, build and format, each undone afterwards; record the time
   - Depends on: 2
   - Files: `scripts/check.sh`, `.gitignore`
-- [ ] **Task 4: Make `install.sh` safe** (R2)
+- [x] **Task 4: Make `install.sh` safe** (R2)
   - Acceptance: a failing check stops before the installed app is touched; the previous app is kept in `build/previous/`
   - Verify: run against a temporary install folder with a failing and a passing check; the real app is not replaced
   - Depends on: 3
   - Files: `scripts/install.sh`
-- [ ] **Task 5: Write `CLAUDE.md` and update the README** (R1, R3)
+- [x] **Task 5: Write `CLAUDE.md` and update the README** (R1, R3)
   - Acceptance: `CLAUDE.md` is under 80 lines; the README covers Meeting Mode, microphone choice, computer audio and Fix a Word
   - Verify: every command in both files runs; every feature described exists in the menu code
   - Depends on: 4
   - Files: `CLAUDE.md`, `README.md`
 
 ### Checkpoint A
-- [ ] The check passes, and the app matches what the user runs today plus Fix a Word
+- [x] The check passes, and the app matches what the user runs today plus Fix a Word
 
 ## Phase 2: Self-contained bug fixes
 

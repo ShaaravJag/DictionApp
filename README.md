@@ -3,7 +3,7 @@
 A free, fully local Wispr Flow–style dictation app for macOS. Hold the 🎤 key, talk naturally, and let go. Punctuated text then appears in whatever app you're typing in.
 
 - **Speech-to-text:** Parakeet (via [FluidAudio](https://github.com/FluidInference/FluidAudio)) on the Apple Neural Engine. Nothing leaves your Mac.
-- **Hotkey:** the MacBook 🎤 dictation key, remapped to F18 with `hidutil` while the app runs. Fn, right ⌥ and right ⌘ also work.
+- **Hotkey:** the MacBook's 🎤 button (not F5, which keeps working as fn + 🎤). It's remapped to F18 with `hidutil` while the app runs. Fn, right ⌥ and right ⌘ can be chosen instead.
 - **Insertion:** clipboard + ⌘V, after which your previous clipboard is restored.
 
 ## Use
@@ -14,7 +14,20 @@ A free, fully local Wispr Flow–style dictation app for macOS. Hold the 🎤 ke
 | Double-tap 🎤 | Hands-free mode. Tap again to finish |
 | Esc while recording | Cancel |
 
-The menu bar icon has: last dictation (paste/copy), hotkey choice, speech model, filler-word removal, spoken punctuation, smart spacing, per-app writing style, vocabulary, contact names, sounds, launch at login.
+The menu bar icon has: last dictation (paste/copy), hotkey choice, microphone, computer audio, meeting transcripts, speech model, filler-word removal, spoken punctuation, smart spacing, per-app writing style, vocabulary, contact names, sounds, launch at login.
+
+## Microphone and computer audio
+
+- **Microphone** (menu) picks one input. If it isn't connected, the Mac's default is used and the menu says so.
+- **Include Computer Audio** also records what the Mac is playing, in dictation and in meetings. It needs the **System Audio Recording** permission.
+
+## Meeting transcripts
+
+Menu → **Start Meeting Transcript** transcribes until you stop it. With computer audio on, lines are labelled Me (your mic) and Them (the Mac's audio).
+
+- Saved as Markdown in `~/Documents/DictionApp Meetings/`, line by line as people speak, then tidied when you stop.
+- Audio is never saved. Dictation is paused during a meeting, and quitting saves the transcript first.
+- Let people know you're recording.
 
 ## Formatting
 
@@ -26,7 +39,12 @@ The menu bar icon has: last dictation (paste/copy), hotkey choice, speech model,
 
 ## Your vocabulary
 
-Menu → **Edit Vocabulary…** opens `~/Library/Application Support/DictionApp/Vocabulary.md`. It reloads as soon as you save.
+Quick fixes from the menu, used from your next dictation on:
+
+- **Fix a Word…** always swaps one spelling for another ("teh" → "the").
+- **Fix a Name…** teaches a name it misheard ("Sharav" → "Shaarav").
+
+Menu → **Open Vocabulary File…** opens `~/Library/Application Support/DictionApp/Vocabulary.md`. It reloads as soon as you save.
 
 ```markdown
 ## Words          names, places, brands. Every app.
@@ -46,8 +64,10 @@ gonna -> going to
 ## Build & install
 
 ```bash
-scripts/install.sh      # Release build → /Applications/DictionApp.app
+scripts/install.sh      # check, Release build → /Applications/DictionApp.app
 ```
+
+If a check fails, the installed app is left alone. The version it replaces is kept in `build/previous/`.
 
 The first launch downloads the speech model (~600 MB, one time) and asks for **Microphone** and **Accessibility** access.
 
@@ -59,10 +79,9 @@ DictionMac/               macOS menu bar app (hotkey, overlay, paste)
 project.yml               XcodeGen spec (run `xcodegen generate` after adding files)
 ```
 
-## Tests
+## Checks
 
 ```bash
-cd Packages/DictationCore
-swift test                                                      # unit tests
-DICTATION_E2E=1 swift test --filter TranscriberIntegrationTests # real model end-to-end
+scripts/check.sh            # formatting, unit tests, app build
+scripts/check.sh --models   # the same, plus the real speech models (takes a few minutes)
 ```
