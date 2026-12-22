@@ -55,7 +55,8 @@ public enum MeetingTranscript {
     }
 
     /// True when a "Me" line is really the mic hearing the other side through speakers:
-    /// it overlaps their speech in time and most of its words are in what they said.
+    /// it overlaps their speech in time and most of its words appear there together, in order.
+    /// Sharing common words isn't enough: a repeated line is easier to live with than a lost one.
     public static func isBleed(_ me: MeetingLine, in them: [MeetingLine]) -> Bool {
         guard me.speaker == .me else { return false }
         let meWords = words(me.text)
@@ -63,9 +64,28 @@ public enum MeetingTranscript {
 
         let overlapping = them.filter { $0.start < me.end + 1 && $0.end > me.start - 1 }
         guard !overlapping.isEmpty else { return false }
-        let theirWords = Set(overlapping.flatMap { words($0.text) })
-        let shared = meWords.filter { theirWords.contains($0) }.count
-        return Double(shared) / Double(meWords.count) >= 0.6
+        let theirWords = overlapping.sorted { $0.start < $1.start }.flatMap { words($0.text) }
+        // An echo is about as long as what it echoes, give or take a few misheard words.
+        let window = meWords.count + meWords.count / 2
+        // Three or four words can match by chance, so a short line has to match completely.
+        let needed = meWords.count < 5 ? meWords.count : Int((Double(meWords.count) * 0.75).rounded(.up))
+        return theirWords.indices.contains { start in
+            sharedInOrder(meWords, theirWords[start..<min(start + window, theirWords.count)]) >= needed
+        }
+    }
+
+    /// How many words the two have in common, in the same order (longest common subsequence).
+    private static func sharedInOrder(_ a: [String], _ b: ArraySlice<String>) -> Int {
+        var row = [Int](repeating: 0, count: b.count + 1)
+        for word in a {
+            var diagonal = 0
+            for (i, other) in b.enumerated() {
+                let above = row[i + 1]
+                row[i + 1] = word == other ? diagonal + 1 : max(above, row[i])
+                diagonal = above
+            }
+        }
+        return row[b.count]
     }
 
     /// The whole transcript as Markdown.

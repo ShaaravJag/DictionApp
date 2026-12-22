@@ -120,6 +120,21 @@ import Testing
         #expect(cleaned[1].text == real.text)
     }
 
+    @Test func keepsMyWordsWhenTheyOnlySharedCommonOnes() {
+        let them = line(
+            0, 30, .them,
+            "So the thing I wanted to say is that the budget is fine, and we think the team can ship it by June, "
+                + "but I should check with them on Friday.")
+        for text in ["Yeah, I think so.", "I think we should wait for the team.", "Is that the budget for June?"] {
+            #expect(!MeetingTranscript.isBleed(line(10, 12, .me, text), in: [them]), "\(text)")
+        }
+    }
+
+    @Test func dropsEchoSplitAcrossTheirSegments() {
+        let them = [line(0, 3, .them, "We should ship the"), line(3, 6, .them, "new build on Friday.")]
+        #expect(MeetingTranscript.isBleed(line(1, 5, .me, "ship the new build on Friday"), in: them.reversed()))
+    }
+
     @Test func keepsShortInterjections() {
         let them = line(0, 6, .them, "Okay, yeah, so the plan is fine.")
         let me = line(2, 3, .me, "Yeah.")
