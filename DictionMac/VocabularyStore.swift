@@ -42,9 +42,8 @@ final class VocabularyStore {
 
     /// Saves "it wrote `heard`, I meant `meant`" under Words and applies it right away.
     func addCorrection(heard: String, meant: String) throws {
-        createFileIfNeeded()
         let url = Self.fileURL
-        let contents = (try? String(contentsOf: url, encoding: .utf8)) ?? Vocabulary.template
+        let contents = try contentsForEditing()
         let updated = Vocabulary.addingCorrection(heard: heard, meant: meant, to: contents)
         guard updated != contents else { return }
         try updated.write(to: url, atomically: true, encoding: .utf8)
@@ -54,14 +53,19 @@ final class VocabularyStore {
 
     /// Saves "always write `written` instead of `heard`" under Replacements and applies it right away.
     func addReplacement(heard: String, written: String) throws {
-        createFileIfNeeded()
         let url = Self.fileURL
-        let contents = (try? String(contentsOf: url, encoding: .utf8)) ?? Vocabulary.template
+        let contents = try contentsForEditing()
         let updated = Vocabulary.addingReplacement(heard: heard, written: written, to: contents)
         guard updated != contents else { return }
         try updated.write(to: url, atomically: true, encoding: .utf8)
         logger.info("Saved a word fix")
         reload()
+    }
+
+    /// Throws if the file can't be read, so a fix is never saved over something we couldn't see.
+    private func contentsForEditing() throws -> String {
+        createFileIfNeeded()
+        return try String(contentsOf: Self.fileURL, encoding: .utf8)
     }
 
     private func createFileIfNeeded() {

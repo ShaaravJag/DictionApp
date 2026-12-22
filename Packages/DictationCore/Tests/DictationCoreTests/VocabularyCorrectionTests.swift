@@ -67,6 +67,23 @@ import Testing
         #expect(Vocabulary.addingReplacement(heard: "rn", written: "right now", to: file) == file)
     }
 
+    @Test func updatesSwapsWrittenAsListItems() {
+        let file = "## Replacements\n\n- gonna -> going to\n2. teh -> the\n"
+        #expect(
+            Vocabulary.addingReplacement(heard: "gonna", written: "gunna", to: file)
+                == "## Replacements\n\n- gonna -> gunna\n2. teh -> the\n")
+        #expect(Vocabulary.addingReplacement(heard: "teh", written: "the", to: file) == file)
+    }
+
+    @Test func rejectsSwapsTheFileWouldReadAsSomethingElse() {
+        for heard in ["#1", "> quote", "<!-- hi", "- item", "2. two"] {
+            #expect(Vocabulary.replacementProblem(heard: heard, written: "x") != nil, "\(heard)")
+        }
+        for heard in ["C#", "24/7", "-5", "num  ber"] {
+            #expect(Vocabulary.replacementProblem(heard: heard, written: "x") == nil, "\(heard)")
+        }
+    }
+
     @Test func createsSectionWhenMissing() {
         let updated = Vocabulary.addingReplacement(heard: "teh", written: "the", to: "# Vocab\n\n## Words\n\nShaarav\n")
         let parsed = Vocabulary.parse(markdown: updated)

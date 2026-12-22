@@ -105,6 +105,11 @@ extension Vocabulary {
         if heard.caseInsensitiveCompare(written) == .orderedSame && heard == written {
             return "Both boxes are the same."
         }
+        // Would the file read it back as this swap, and not as a heading, note, comment or list item?
+        let saved = parse(markdown: "## Replacements\n\(heard) -> \(written)").replacements
+        if saved != [Replacement(from: heard, to: written)] {
+            return "\"Wrong\" can't start with #, >, <!-- or a list mark like - or 1."
+        }
         return nil
     }
 
@@ -144,12 +149,15 @@ extension Vocabulary {
             guard !trimmed.isEmpty else { continue }
             lastContent = i
             guard !trimmed.hasPrefix(">"), !trimmed.hasPrefix("<!--") else { continue }
-            let parts = trimmed.components(separatedBy: "->")
+            let prefixRange = lines[i].range(of: "^\\s*(?:[-*•]|\\d+\\.)\\s+", options: .regularExpression)
+            let prefix = prefixRange.map { String(lines[i][$0]) } ?? ""
+            let body = prefixRange.map { String(lines[i][$0.upperBound...]) } ?? trimmed
+            let parts = body.components(separatedBy: "->")
             guard parts.count == 2,
                 parts[0].trimmingCharacters(in: .whitespaces).caseInsensitiveCompare(heard) == .orderedSame
             else { continue }
-            if trimmed == newLine { return markdown }
-            lines[i] = newLine
+            if body.trimmingCharacters(in: .whitespaces) == newLine { return markdown }
+            lines[i] = prefix + newLine
             return lines.joined(separator: "\n")
         }
 
