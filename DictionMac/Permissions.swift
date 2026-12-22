@@ -34,6 +34,11 @@ enum Permissions {
         open("Privacy_Accessibility")
     }
 
+    /// "Screen & System Audio Recording" (Meeting Mode's computer audio lives under it).
+    static func openSystemAudioSettings() {
+        open("Privacy_ScreenCapture")
+    }
+
     static func openContactsSettings() {
         open("Privacy_Contacts")
     }

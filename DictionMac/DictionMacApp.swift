@@ -23,6 +23,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         MainActor.assumeIsolated { AppController.shared.start() }
     }
 
+    /// Quitting mid-meeting finishes and saves the transcript first.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        MainActor.assumeIsolated {
+            let controller = AppController.shared
+            guard controller.meeting != nil else { return .terminateNow }
+            Task { @MainActor in
+                await controller.stopMeeting()
+                NSApp.reply(toApplicationShouldTerminate: true)
+            }
+            return .terminateLater
+        }
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
         MainActor.assumeIsolated { AppController.shared.shutdown() }
     }
@@ -49,6 +62,39 @@ private struct MenuContent: View {
                 Permissions.openAccessibilitySettings()
             }
         }
+
+        Divider()
+
+        Picker("Microphone", selection: $controller.inputDeviceUID) {
+            Text("System Default").tag(String?.none)
+            ForEach(controller.inputDevices) { Text($0.name).tag(String?.some($0.uid)) }
+        }
+        if let note = controller.micFallbackNote {
+            Text(note)
+        }
+        Toggle("Include Computer Audio", isOn: $controller.includeComputerAudio)
+
+        Divider()
+
+        if controller.meeting != nil {
+            Button("Stop Meeting Transcript (\(AppController.clock(controller.meetingElapsed)))") {
+                controller.toggleMeeting()
+            }
+            if controller.meetingMissingComputerAudio {
+                Text("Not hearing your computer's audio, so only your mic is transcribed.")
+                Button("Allow System Audio Recording…") { Permissions.openSystemAudioSettings() }
+            }
+            Text("Let people know you're recording.")
+        } else {
+            Button(controller.meetingSaving ? "Saving Meeting Transcript…" : "Start Meeting Transcript") {
+                controller.toggleMeeting()
+            }
+            .disabled(controller.meetingSaving)
+        }
+        if controller.lastMeetingTranscript != nil {
+            Button("Copy Last Meeting Transcript") { controller.copyLastMeetingTranscript() }
+        }
+        Button("Open Meetings Folder") { controller.openMeetingsFolder() }
 
         Divider()
 
