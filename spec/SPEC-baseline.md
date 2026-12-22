@@ -130,6 +130,21 @@ static func droppingFinalPeriod(_ text: String) -> String
 9. `AppController` contains no recording, transcription, meeting, permission or settings-storage logic.
 10. The real-model tests pass, and the manual checks above are recorded with their results.
 
+### Results (2026-12-22)
+
+| # | Result |
+|---|---|
+| 1 | Met. 151 unit tests pass, including the original 104 (some updated for new behavior) |
+| 2 | Met. 3 to 8 s warm; a broken test, build and format were each caught |
+| 3 | Met. Tried with a temporary install folder |
+| 4–6 | Met by tests, and by running the real controller and model with a private clipboard |
+| 7 | Met by tests, and on the Mac with an extra F19 → F20 remap |
+| 8 | Met by tests |
+| 9 | Met |
+| 10 | Real-model tests pass: 0 of 90 everyday sentences damaged, 9 of 22 misheard names fixed. Manual checks are waiting for the install |
+
+Not tried on real hardware yet: a headset connected mid-meeting, and computer audio through a headset with its own microphone.
+
 ## Out of Scope (Deferred)
 
 - Text-rule fixes such as "ER" and "five thirty": `text-accuracy`.

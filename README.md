@@ -3,7 +3,7 @@
 A free, fully local Wispr Flow–style dictation app for macOS. Hold the 🎤 key, talk naturally, and let go. Punctuated text then appears in whatever app you're typing in.
 
 - **Speech-to-text:** Parakeet (via [FluidAudio](https://github.com/FluidInference/FluidAudio)) on the Apple Neural Engine. Nothing leaves your Mac.
-- **Hotkey:** the MacBook's 🎤 button (not F5, which keeps working as fn + 🎤). It's remapped to F18 with `hidutil` while the app runs. Fn, right ⌥ and right ⌘ can be chosen instead.
+- **Hotkey:** the MacBook's 🎤 button (not F5, which keeps working as fn + 🎤). It's remapped to F18 while the app runs, leaving other key remaps alone. Fn, right ⌥ and right ⌘ can be chosen instead.
 - **Insertion:** clipboard + ⌘V, after which your previous clipboard is restored.
 
 ## Use
@@ -13,6 +13,9 @@ A free, fully local Wispr Flow–style dictation app for macOS. Hold the 🎤 ke
 | Hold 🎤, speak, release | Text is pasted at the cursor |
 | Double-tap 🎤 | Hands-free mode. Tap again to finish |
 | Esc while recording | Cancel |
+| Press again while it's transcribing | Records the next one. Text is pasted in the order you spoke |
+
+If a transcription fails, **Retry Last Dictation** in the menu tries the same recording again. It's kept in memory only.
 
 The menu bar icon has: last dictation (paste/copy), hotkey choice, microphone, computer audio, meeting transcripts, speech model, filler-word removal, spoken punctuation, smart spacing, per-app writing style, vocabulary, contact names, sounds, launch at login.
 
