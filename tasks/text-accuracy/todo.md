@@ -4,7 +4,7 @@ Plan: [plan.md](plan.md) · Spec: [SPEC-text-accuracy.md](../../spec/SPEC-text-a
 
 Every task ends with a passing `scripts/check.sh` and its own commit. No existing test is edited, except the expected lines in Task 1's phrase list.
 
-- [ ] **Task 1: Test what the measured phrases do today** (success criterion 3)
+- [x] **Task 1: Test what the measured phrases do today** (success criterion 3)
   - Acceptance: every distinct model output from the 174 phrases is listed with what we paste now; known mistakes are marked
   - Verify: the test passes on today's rules; changing a rule on purpose makes it fail
   - Depends on: none
