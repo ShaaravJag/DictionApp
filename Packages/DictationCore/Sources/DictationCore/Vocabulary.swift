@@ -38,8 +38,6 @@ public struct Vocabulary: Sendable, Equatable {
         self.replacements = replacements
     }
 
-    public var isEmpty: Bool { words.isEmpty && slang.isEmpty && replacements.isEmpty }
-
     /// Parses the vocabulary file.
     ///
     /// - `## Words` / `## Slang`: one term per line, optionally `Term | alias, alias`.
@@ -107,8 +105,6 @@ public struct VocabularyReplacer: Sendable {
                 return (regex, NSRegularExpression.escapedTemplate(for: replacement.to))
             }
     }
-
-    public var isEmpty: Bool { rules.isEmpty }
 
     public func apply(_ text: String) -> String {
         rules.reduce(text) { result, rule in

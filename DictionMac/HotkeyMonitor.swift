@@ -96,8 +96,6 @@ final class HotkeyMonitor {
         modifierDown && !CGEventSource.flagsState(.combinedSessionState).isDisjoint(with: trigger.modifierMask)
     }
 
-    var isRunning: Bool { tap != nil }
-
     /// Returns false if the tap couldn't be created (Accessibility not granted yet).
     @discardableResult
     func start() -> Bool {

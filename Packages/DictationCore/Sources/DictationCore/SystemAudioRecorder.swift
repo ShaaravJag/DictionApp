@@ -36,9 +36,6 @@
         private var isWatchingOutput = false
         private let queue = DispatchQueue(label: "com.dictionapp.system-audio", qos: .userInitiated)
 
-        /// Called on the audio thread with a 0...1 loudness value.
-        public var onLevel: (@Sendable (Float) -> Void)?
-
         public init() {}
 
         public private(set) var isRecording = false
@@ -213,17 +210,8 @@
         private func append(_ input: UnsafePointer<AudioBufferList>, interleaved: Bool, channels: Int) {
             let mono = Self.tapAudio(in: input, interleaved: interleaved, channels: channels)
             guard !mono.isEmpty else { return }
-
-            var sumSquares: Float = 0
-            var nonSilent = false
-            for v in mono {
-                sumSquares += v * v
-                if v != 0 { nonSilent = true }
-            }
             captured.append(mono, at: ProcessInfo.processInfo.systemUptime)
-            if nonSilent { lock.withLock { heardAudio = true } }
-            let rms = (sumSquares / Float(mono.count)).squareRoot()
-            onLevel?(min(1, rms * 6))
+            if mono.contains(where: { $0 != 0 }) { lock.withLock { heardAudio = true } }
         }
 
         // MARK: - Core Audio helpers
