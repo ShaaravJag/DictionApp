@@ -117,7 +117,7 @@
         private func watchOutputDevice() {
             guard !isWatchingOutput else { return }
             isWatchingOutput = true
-            var addr = Self.address(kAudioHardwarePropertyDefaultSystemOutputDevice)
+            var addr = AudioDevices.address(kAudioHardwarePropertyDefaultSystemOutputDevice)
             AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &addr, .main) {
                 [weak self] _, _ in self?.outputDeviceChanged()
             }
@@ -220,17 +220,9 @@
             guard status == noErr else { throw SystemAudioError.coreAudio(step, status) }
         }
 
-        private static func address(_ selector: AudioObjectPropertySelector) -> AudioObjectPropertyAddress {
-            AudioObjectPropertyAddress(
-                mSelector: selector,
-                mScope: kAudioObjectPropertyScopeGlobal,
-                mElement: kAudioObjectPropertyElementMain
-            )
-        }
-
         /// Our own process as a Core Audio object, so the tap can skip our UI sounds.
         private static func ownProcessObject() -> AudioObjectID? {
-            var addr = address(kAudioHardwarePropertyTranslatePIDToProcessObject)
+            var addr = AudioDevices.address(kAudioHardwarePropertyTranslatePIDToProcessObject)
             var pid = ProcessInfo.processInfo.processIdentifier
             var object = AudioObjectID(kAudioObjectUnknown)
             var size = UInt32(MemoryLayout<AudioObjectID>.size)
@@ -242,14 +234,14 @@
         }
 
         private static func defaultOutputDeviceUID() throws -> String {
-            var addr = address(kAudioHardwarePropertyDefaultSystemOutputDevice)
+            var addr = AudioDevices.address(kAudioHardwarePropertyDefaultSystemOutputDevice)
             var device = AudioObjectID(kAudioObjectUnknown)
             var size = UInt32(MemoryLayout<AudioObjectID>.size)
             var status = AudioObjectGetPropertyData(
                 AudioObjectID(kAudioObjectSystemObject), &addr, 0, nil, &size, &device)
             guard status == noErr else { throw SystemAudioError.coreAudio("find output device", status) }
 
-            var uidAddr = address(kAudioDevicePropertyDeviceUID)
+            var uidAddr = AudioDevices.address(kAudioDevicePropertyDeviceUID)
             var uid: Unmanaged<CFString>?
             size = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
             status = AudioObjectGetPropertyData(device, &uidAddr, 0, nil, &size, &uid)
@@ -258,7 +250,7 @@
         }
 
         private static func tapFormat(_ tap: AudioObjectID) throws -> AudioStreamBasicDescription {
-            var addr = address(kAudioTapPropertyFormat)
+            var addr = AudioDevices.address(kAudioTapPropertyFormat)
             var format = AudioStreamBasicDescription()
             var size = UInt32(MemoryLayout<AudioStreamBasicDescription>.size)
             let status = AudioObjectGetPropertyData(tap, &addr, 0, nil, &size, &format)

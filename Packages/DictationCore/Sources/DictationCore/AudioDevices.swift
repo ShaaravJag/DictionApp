@@ -82,7 +82,7 @@
 
         // MARK: - Helpers
 
-        private static func address(
+        static func address(
             _ selector: AudioObjectPropertySelector,
             scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal
         ) -> AudioObjectPropertyAddress {
