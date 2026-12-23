@@ -19,9 +19,15 @@ let package = Package(
             dependencies: [.product(name: "FluidAudio", package: "FluidAudio")],
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
+        // A command-line tool, not part of the app: scores dictation of your own voice (scripts/voice-test.sh).
+        .executableTarget(
+            name: "VoiceTest",
+            dependencies: ["DictationCore"],
+            swiftSettings: [.swiftLanguageMode(.v5)]
+        ),
         .testTarget(
             name: "DictationCoreTests",
-            dependencies: ["DictationCore"],
+            dependencies: ["DictationCore", "VoiceTest"],
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
     ]

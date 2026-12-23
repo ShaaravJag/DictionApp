@@ -9,7 +9,7 @@ Every task ends with a passing `scripts/check.sh` and its own commit. No existin
   - Verify: the test passes on today's rules; changing a rule on purpose makes it fail
   - Depends on: none
   - Files: `ModelPhrasesTests.swift`
-- [ ] **Task 2: Record the sentences** (A5)
+- [x] **Task 2: Record the sentences** (A5)
   - Acceptance: `scripts/voice-test.sh record` shows one sentence at a time, and lets you redo one, stop, and carry on later; `delete` removes everything; nothing is written inside the project
   - Verify: a silent dry run with a synthetic voice in a temporary folder; the user records one sentence to prove the microphone works
   - Depends on: none
