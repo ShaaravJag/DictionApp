@@ -185,7 +185,7 @@ final class DictationController: ObservableObject {
 
     private func finishRecording() {
         let audio = stopRecorders()
-        let isProperNoun: ProperNounCheck = { ProperNouns.isProperNoun($0) }
+        let isProperNoun: ProperNounCheck = { wordLists.isProperNoun($0) }
         let app = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
         let isForVocabulary = app == Bundle.main.bundleIdentifier
         let style = settings.style(for: app)

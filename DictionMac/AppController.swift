@@ -54,7 +54,7 @@ final class AppController: ObservableObject {
         hotkey.onEscape = { [weak self] in self?.dictation.cancel() ?? false }
         hotkey.onUserInput = { [weak self] in self?.dictation.userTyped() }
 
-        ProperNouns.preload()
+        wordLists.preload()
         trackFrontmostApp()
         applyTrigger()
         speech.load(settings.model)

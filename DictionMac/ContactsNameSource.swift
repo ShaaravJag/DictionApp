@@ -77,7 +77,7 @@ final class ContactsNameSource {
                 CNContactPhoneticGivenNameKey, CNContactPhoneticFamilyNameKey,
             ] as [CNKeyDescriptor]
         let request = CNContactFetchRequest(keysToFetch: keys)
-        let known = ProperNouns.dictionaryWords()
+        let known = wordLists.dictionaryWords()
         var terms: [Vocabulary.Term] = []
 
         func add(_ field: String, phonetic: String) {

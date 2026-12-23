@@ -60,7 +60,7 @@ final class SpeechEngine: ObservableObject {
     private func pushVocabulary() {
         let transcriber = self.transcriber, standard = standardTerms, casual = casualTerms
         Task {
-            await transcriber.setCommonWordCheck { await ProperNouns.isCommonWord($0) }
+            await transcriber.setCommonWordCheck { await wordLists.isCommonWord($0) }
             await transcriber.setVocabulary(standard: standard, casual: casual)
         }
     }

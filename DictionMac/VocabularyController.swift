@@ -68,7 +68,7 @@ final class VocabularyController: ObservableObject {
         let vocabulary = store.vocabulary
         standardReplacer = VocabularyReplacer(vocabulary.textReplacements(casual: false))
         casualReplacer = VocabularyReplacer(vocabulary.textReplacements(casual: true))
-        ProperNouns.setCustomNames(standardTerms.map(\.text))
+        wordLists.setCustomNames(standardTerms.map(\.text))
         contactNameCount = contacts.names.count
 
         overview = store.overview

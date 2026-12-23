@@ -36,7 +36,7 @@ final class MeetingController: ObservableObject {
             spokenPunctuation: false,  // people in meetings don't say "comma"
             automaticPunctuation: true,
             numbersAsDigits: settings.numbersAsDigits,
-            isProperNoun: { ProperNouns.isProperNoun($0) }
+            isProperNoun: { wordLists.isProperNoun($0) }
         )
         let recorder = MeetingRecorder(
             transcriber: transcriber, replacer: vocabulary.standardReplacer, formatter: formatter,

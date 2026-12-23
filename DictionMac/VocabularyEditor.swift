@@ -62,7 +62,7 @@ final class VocabularyEditor: ObservableObject {
         }
         Task {
             let everyday = await entry.everydaySpellings(
-                notIn: vocabulary.overview.entries, ProperNouns.isCommonWord)
+                notIn: vocabulary.overview.entries, wordLists.isCommonWord)
             // Return pressed twice, or something else picked meanwhile: this save is out of date.
             guard entry == VocabularyEntry(list, text, heardAs: heard) else { return }
             if everyday.isEmpty {
