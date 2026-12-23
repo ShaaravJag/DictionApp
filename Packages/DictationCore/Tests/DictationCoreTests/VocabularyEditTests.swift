@@ -1,0 +1,210 @@
+import Foundation
+import Testing
+
+@testable import DictationCore
+
+/// A file someone has edited by hand, with things that are easy to disturb.
+private let handEdited = """
+    # My words
+
+    > a note
+    ## Words
+
+    - Shaarav | Sharav
+      * Anirudh
+    Tejas   |  Tehas ,Texas guy\u{20}
+    Names, places and brands. Used everywhere.
+
+    <!-- Priya
+    ## Slang
+    hidden -->
+
+    ## Ideas
+    not a list
+
+    ## Slang
+    fuh
+    bruh
+    ## Replacements
+    1. gonna -> going to
+    teh->the
+    """
+
+private func entries(_ markdown: String) -> [VocabularyEntry] {
+    VocabularyOverview(markdown: markdown).entries
+}
+
+@Suite struct VocabularyEditTests {
+    @Test(arguments: [
+        (VocabularyEntry(.names, "Zoë", heard: ["Zoe", "Zoey"]), "Zoë | Zoe, Zoey"),
+        (VocabularyEntry(.names, "Vihaan"), "Vihaan"),
+        (VocabularyEntry(.slang, "finna", heard: ["fin a"]), "finna | fin a"),
+        (VocabularyEntry(.swaps, "right now", heard: ["rn"]), "rn -> right now"),
+    ])
+    func addingPutsOneLineInTheRightList(entry: VocabularyEntry, line: String) throws {
+        for file in [Vocabulary.template, handEdited, handEdited + "\n"] {
+            let updated = try VocabularyChange.add(entry).applied(to: file)
+            #expect(
+                entries(updated).filter { $0.list == entry.list } == entries(file).filter { $0.list == entry.list } + [
+                    entry
+                ])
+            #expect(entries(updated).count == entries(file).count + 1)
+            // Nothing else changed: without the new line (and blank lines), it's the same file.
+            let left = updated.components(separatedBy: "\n").filter { !$0.isEmpty }
+            #expect(left.filter { $0 != line } == file.components(separatedBy: "\n").filter { !$0.isEmpty })
+        }
+    }
+
+    @Test func addingToTheTemplateLooksTidy() throws {
+        var file = try VocabularyChange.add(.init(.names, "Shaarav", heard: ["Sharav"])).applied(
+            to: Vocabulary.template)
+        file = try VocabularyChange.add(.init(.names, "Anirudh")).applied(to: file)
+        file = try VocabularyChange.add(.init(.swaps, "the", heard: ["teh"])).applied(to: file)
+        #expect(file.contains("\n\nShaarav | Sharav\nAnirudh\n\n## Slang"))
+        #expect(file.hasSuffix("> e.g.  gonna -> going to\n\nteh -> the\n"))
+    }
+
+    @Test func removingTakesOutThatLineAndNothingElse() throws {
+        for entry in entries(handEdited) {
+            let updated = try VocabularyChange.remove(entry).applied(to: handEdited)
+            let before = handEdited.components(separatedBy: "\n")
+            var after = updated.components(separatedBy: "\n")
+            if updated.hasSuffix("\n") { after.removeLast() }  // the last line had no line break
+            #expect(before.count == after.count + 1)
+            #expect(before.filter { !after.contains($0) }.count == 1)
+            #expect(entries(updated) == entries(handEdited).filter { $0 != entry })
+        }
+    }
+
+    @Test func changingKeepsTheListMarkAndEveryOtherLine() throws {
+        let updated = try VocabularyChange.replace(
+            .init(.names, "Anirudh"), with: .init(.names, "Aniruddh", heard: ["Annie rude"])
+        ).applied(to: handEdited)
+        #expect(updated == handEdited.replacingOccurrences(of: "  * Anirudh\n", with: "  * Aniruddh | Annie rude\n"))
+
+        let swap = try VocabularyChange.replace(
+            .init(.swaps, "going to", heard: ["gonna"]), with: .init(.swaps, "gunna", heard: ["gonna"])
+        ).applied(to: handEdited)
+        #expect(swap == handEdited.replacingOccurrences(of: "gonna -> going to", with: "gonna -> gunna"))
+    }
+
+    @Test func windowsLineBreaksAreKept() throws {
+        let file = "## Words\r\nShaarav\r\n\r\n## Slang\r\nfuh\r\n"
+        #expect(
+            try VocabularyChange.add(.init(.names, "Tejas")).applied(to: file)
+                == "## Words\r\nShaarav\r\nTejas\r\n\r\n## Slang\r\nfuh\r\n")
+        #expect(
+            try VocabularyChange.remove(.init(.names, "Shaarav")).applied(to: file)
+                == "## Words\r\n\r\n## Slang\r\nfuh\r\n")
+    }
+
+    @Test func aMissingListIsCreated() throws {
+        for list in VocabularyList.allCases {
+            let entry = VocabularyEntry(list, "new", heard: ["old"])
+            #expect(entries(try VocabularyChange.add(entry).applied(to: "")) == [entry])
+            let updated = try VocabularyChange.add(entry).applied(to: "# Mine\n\n## Other\nx")
+            #expect(updated.hasPrefix("# Mine\n\n## Other\nx\n\n## "))
+            #expect(entries(updated) == [entry])
+        }
+    }
+
+    // MARK: - Words that are already there
+
+    @Test func addingAWordAgainAddsTheNewSpellingToIt() throws {
+        let once = try VocabularyChange.add(.init(.names, "shaarav", heard: ["Shah rav", "sharav"])).applied(
+            to: handEdited)
+        #expect(once == handEdited.replacingOccurrences(of: "- Shaarav | Sharav", with: "- Shaarav | Sharav, Shah rav"))
+        #expect(try VocabularyChange.add(.init(.names, "Shaarav", heard: ["Sharav"])).applied(to: once) == once)
+        #expect(try VocabularyChange.add(.init(.names, "Shaarav")).applied(to: once) == once)
+    }
+
+    @Test func addingASwapAgainChangesWhatItWrites() throws {
+        let updated = try VocabularyChange.add(.init(.swaps, "gunna", heard: ["Gonna"])).applied(to: handEdited)
+        #expect(updated == handEdited.replacingOccurrences(of: "1. gonna -> going to", with: "1. Gonna -> gunna"))
+    }
+
+    @Test func aCapitalLetterFixNeedsNoSpelling() throws {
+        let updated = try VocabularyChange.add(.init(.names, "Vihaan", heard: ["vihaan"])).applied(to: "## Words\n")
+        #expect(entries(updated) == [.init(.names, "Vihaan")])
+        let swap = try VocabularyChange.add(.init(.swaps, "TV", heard: ["tv"])).applied(to: "")
+        #expect(entries(swap) == [.init(.swaps, "TV", heard: ["tv"])])
+    }
+
+    @Test func aWordCannotBeRenamedToOneAlreadyThere() {
+        #expect(throws: VocabularyEditError.self) {
+            try VocabularyChange.replace(.init(.names, "Anirudh"), with: .init(.names, "tejas")).applied(to: handEdited)
+        }
+    }
+
+    @Test func anEntryThatIsGoneIsNotChanged() {
+        let gone = VocabularyEntry(.names, "Someone")
+        #expect(throws: VocabularyEditError.self) { try VocabularyChange.remove(gone).applied(to: handEdited) }
+        #expect(throws: VocabularyEditError.self) {
+            try VocabularyChange.replace(gone, with: .init(.names, "Else")).applied(to: handEdited)
+        }
+    }
+
+    // MARK: - Text that would break the format
+
+    static let awkward = [
+        "#1", "# x", "> x", "- x", "* x", "• x", "1. x", "a | b", "|", "x -> y", "->", "<!-- x", "<!-- x -->", "a\nb",
+        "a\r\nb", "a\u{2028}b", "a\n## Slang\nb", "St. John", "a: b", "a, b", ",", "-", "", "  ", "\n", "C#", "-5",
+        "24/7", "👩‍👩‍👧", "e\u{301}", "\u{301}", "--> x", String(repeating: "x", count: 41),
+    ]
+
+    @Test(arguments: awkward)
+    func awkwardTextIsSavedExactlyOrRefused(text: String) {
+        for file in [Vocabulary.template, handEdited, "", "<!-- never closed\n## Words\nx"] {
+            let before = entries(file)
+            for list in VocabularyList.allCases {
+                let candidates = [
+                    VocabularyEntry(list, text), .init(list, text, heard: ["zzz"]), .init(list, "zzz", heard: [text]),
+                    .init(list, text, heard: [text]), .init(list, "zzz", heard: ["y", text]),
+                ]
+                for entry in candidates {
+                    var changes = [VocabularyChange.add(entry)]
+                    if let old = before.first(where: { $0.list == list }) { changes.append(.replace(old, with: entry)) }
+                    for change in changes {
+                        guard let updated = try? change.applied(to: file) else { continue }
+                        let expected = entry.cleaned
+                        #expect(entries(updated).filter { $0 == expected }.count == 1, "\(entry) in \(file)")
+                        let kept = before.filter { entries(updated).contains($0) }
+                        #expect(kept.count >= before.count - (changes.count == 2 ? 1 : 0))
+                        #expect(entries(updated).count - before.count <= 1)
+                    }
+                }
+            }
+        }
+    }
+
+    @Test func refusalsSayWhyInPlainWords() {
+        #expect(VocabularyEntry(.names, "").problem == "Type a word first.")
+        #expect(VocabularyEntry(.names, "St. John").problem == "Names and slang can't contain a period, a colon or |.")
+        #expect(VocabularyEntry(.slang, "#1 fan").problem?.contains("can't start with") == true)
+        #expect(VocabularyEntry(.swaps, "the").problem == "Fill in both boxes.")
+        #expect(VocabularyEntry(.swaps, "the", heard: ["the"]).problem == "Both boxes are the same.")
+        #expect(VocabularyEntry(.swaps, "b", heard: ["a -> x"]).problem == "Neither box can contain ->")
+        for fine in ["C#", "24/7", "-5", "num  ber"] {
+            #expect(VocabularyEntry(.swaps, "x", heard: [fine]).problem == nil, "\(fine)")
+            #expect(VocabularyEntry(.names, fine).problem == nil, "\(fine)")
+        }
+    }
+
+    @Test func aCommentThatNeverClosesDoesNotSwallowNewWords() throws {
+        let file = "## Words\nShaarav\n<!-- old\nTejas\n"
+        let updated = try VocabularyChange.add(.init(.names, "Vihaan")).applied(to: file)
+        #expect(updated == "## Words\nShaarav\nVihaan\n<!-- old\nTejas\n")
+    }
+}
+
+@Suite struct VocabularyOverviewTests {
+    @Test func listsWhatIsInTheFileInOrder() {
+        #expect(
+            entries(handEdited) == [
+                .init(.names, "Shaarav", heard: ["Sharav"]), .init(.names, "Anirudh"),
+                .init(.names, "Tejas", heard: ["Tehas", "Texas guy"]),
+                .init(.slang, "fuh"), .init(.slang, "bruh"),
+                .init(.swaps, "going to", heard: ["gonna"]), .init(.swaps, "the", heard: ["teh"]),
+            ])
+    }
+}

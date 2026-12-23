@@ -11,9 +11,7 @@ import Testing
         try body(VocabularyFile(url: folder.appendingPathComponent("DictionApp/Vocabulary.md")))
     }
 
-    func addWord(_ contents: String) -> String {
-        Vocabulary.addingReplacement(heard: "teh", written: "the", to: contents)
-    }
+    let fix = VocabularyChange.add(.init(.swaps, "the", heard: ["teh"]))
 
     @Test(arguments: [String.Encoding.utf16, .windowsCP1252])
     func aFixNeverOverwritesAFileItCannotRead(encoding: String.Encoding) throws {
@@ -22,7 +20,7 @@ import Testing
             try "## Words\n\nZoë\n".write(to: file.url, atomically: true, encoding: encoding)
             let before = try Data(contentsOf: file.url)
 
-            #expect(throws: (any Error).self) { try file.edit(addWord) }
+            #expect(throws: (any Error).self) { try file.apply(fix) }
 
             let after = try Data(contentsOf: file.url)
             #expect(after == before)
@@ -48,7 +46,7 @@ import Testing
         try withFile { file in
             try file.createIfNeeded()
             try "## Words\n\nZoë\n".write(to: file.url, atomically: true, encoding: .utf8)
-            try file.edit(addWord)
+            try file.apply(fix)
             let saved = Vocabulary.parse(markdown: try file.read())
             #expect(saved.words == [Vocabulary.Term("Zoë")])
             #expect(saved.replacements == [.init(from: "teh", to: "the")])
@@ -57,18 +55,49 @@ import Testing
 
     @Test func theFirstFixStartsFromTheTemplate() throws {
         try withFile { file in
-            try file.edit(addWord)
+            try file.apply(fix)
             let contents = try file.read()
-            #expect(contents == addWord(Vocabulary.template))
+            #expect(contents == (try fix.applied(to: Vocabulary.template)))
         }
     }
 
     @Test func creatingItAgainKeepsWhatIsThere() throws {
         try withFile { file in
-            try file.edit(addWord)
+            try file.apply(fix)
             try file.createIfNeeded()
             let contents = try file.read()
-            #expect(contents == addWord(Vocabulary.template))
+            #expect(contents == (try fix.applied(to: Vocabulary.template)))
+        }
+    }
+
+    // MARK: - Undo
+
+    @Test func undoPutsTheFileBackExactly() throws {
+        try withFile { file in
+            try file.createIfNeeded()
+            let saved = try #require(try file.apply(fix))
+            try file.undo(saved)
+            let contents = try file.read()
+            #expect(contents == Vocabulary.template)
+        }
+    }
+
+    @Test func undoLeavesLaterEditsAlone() throws {
+        try withFile { file in
+            let saved = try #require(try file.apply(fix))
+            let edited = try file.read() + "\nmine\n"
+            try edited.write(to: file.url, atomically: true, encoding: .utf8)
+            #expect(throws: VocabularyEditError.self) { try file.undo(saved) }
+            let contents = try file.read()
+            #expect(contents == edited)
+        }
+    }
+
+    @Test func aWordAlreadyThereChangesNothing() throws {
+        try withFile { file in
+            try file.apply(fix)
+            let again = try file.apply(fix)
+            #expect(again == nil)
         }
     }
 }

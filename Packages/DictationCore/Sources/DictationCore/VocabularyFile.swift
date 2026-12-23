@@ -22,12 +22,29 @@ public struct VocabularyFile: Sendable {
         return try String(contentsOf: url, encoding: .utf8)
     }
 
-    /// Saves `change` applied to the file. Throws, leaving it alone, if it can't be read.
-    public func edit(_ change: (String) -> String) throws {
+    /// What a saved change did, so it can be undone.
+    public struct Saved: Sendable {
+        let before: String
+        let after: String
+    }
+
+    /// Makes a change to the file as it is now. Returns nil if there was nothing to change.
+    /// Throws, leaving the file alone, if it can't be read or the change can't be saved safely.
+    @discardableResult
+    public func apply(_ change: VocabularyChange) throws -> Saved? {
         try createIfNeeded()
-        let contents = try read()
-        let updated = change(contents)
-        guard updated != contents else { return }
-        try updated.write(to: url, atomically: true, encoding: .utf8)
+        let before = try read()
+        let after = try change.applied(to: before)
+        guard after != before else { return nil }
+        try after.write(to: url, atomically: true, encoding: .utf8)
+        return Saved(before: before, after: after)
+    }
+
+    /// Puts the file back as it was before `saved`, unless it has been edited since.
+    public func undo(_ saved: Saved) throws {
+        guard try read() == saved.after else {
+            throw VocabularyEditError("The vocabulary file has changed since then, so that can't be undone.")
+        }
+        try saved.before.write(to: url, atomically: true, encoding: .utf8)
     }
 }

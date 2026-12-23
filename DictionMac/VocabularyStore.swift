@@ -43,14 +43,14 @@ final class VocabularyStore {
 
     /// Saves "it wrote `heard`, I meant `meant`" under Words and applies it right away.
     func addCorrection(heard: String, meant: String) throws {
-        try file.edit { Vocabulary.addingCorrection(heard: heard, meant: meant, to: $0) }
+        try file.apply(.add(VocabularyEntry(.names, meant, heard: [heard])))
         logger.info("Saved a name correction")
         reload()
     }
 
     /// Saves "always write `written` instead of `heard`" under Replacements and applies it right away.
     func addReplacement(heard: String, written: String) throws {
-        try file.edit { Vocabulary.addingReplacement(heard: heard, written: written, to: $0) }
+        try file.apply(.add(VocabularyEntry(.swaps, written, heard: [heard])))
         logger.info("Saved a word fix")
         reload()
     }

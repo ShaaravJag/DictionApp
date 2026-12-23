@@ -4,7 +4,7 @@ Plan: [plan.md](plan.md) · Spec: [SPEC-vocabulary-editor.md](../../spec/SPEC-vo
 
 Every task ends with a passing `scripts/check.sh` and its own commit.
 
-- [ ] **Task 1: Add, change and remove entries safely** (V5, V2)
+- [x] **Task 1: Add, change and remove entries safely** (V5, V2)
   - Acceptance: works for names, slang and swaps; the rest of the file is unchanged; an edit that wouldn't read back correctly is refused with a plain reason
   - Verify: failing tests first, including every format-breaking text in the spec
   - Depends on: none
