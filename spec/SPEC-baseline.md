@@ -134,7 +134,7 @@ static func droppingFinalPeriod(_ text: String) -> String
 
 | # | Result |
 |---|---|
-| 1 | Met. 151 unit tests pass, including the original 104 (some updated for new behavior) |
+| 1 | Met. 164 unit tests pass, including the original 104 (some updated for new behavior) |
 | 2 | Met. 3 to 8 s warm; a broken test, build and format were each caught |
 | 3 | Met. Tried with a temporary install folder |
 | 4–6 | Met by tests, and by running the real controller and model with a private clipboard |

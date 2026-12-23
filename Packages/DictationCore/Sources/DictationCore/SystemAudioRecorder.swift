@@ -73,7 +73,7 @@
                 self.outputUID = outputUID
                 let aggregate: [String: Any] = [
                     kAudioAggregateDeviceNameKey: "DictionApp Meeting Capture",
-                    kAudioAggregateDeviceUIDKey: "\(AudioDevices.ownUIDPrefix)-\(UUID().uuidString)",
+                    kAudioAggregateDeviceUIDKey: AudioDevices.newOwnUID(),
                     kAudioAggregateDeviceMainSubDeviceKey: outputUID,
                     kAudioAggregateDeviceIsPrivateKey: true,
                     kAudioAggregateDeviceIsStackedKey: false,
@@ -172,7 +172,8 @@
 
         // MARK: - Audio thread
 
-        private func append(_ input: UnsafePointer<AudioBufferList>, interleaved: Bool, channels: Int) {
+        /// The tap's audio as mono.
+        static func tapAudio(in input: UnsafePointer<AudioBufferList>, interleaved: Bool, channels: Int) -> [Float] {
             let buffers = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: input))
             var mono: [Float] = []
 
@@ -180,7 +181,7 @@
             // that comes before them, and it isn't what we're here for.
             if interleaved {
                 // One buffer, channels interleaved frame by frame.
-                guard let buffer = buffers.last, let data = buffer.mData else { return }
+                guard let buffer = buffers.last, let data = buffer.mData else { return [] }
                 let count = Int(buffer.mDataByteSize) / MemoryLayout<Float>.size
                 let ptr = data.assumingMemoryBound(to: Float.self)
                 let frames = count / channels
@@ -193,7 +194,7 @@
             } else {
                 // One buffer per channel.
                 let valid = buffers.suffix(channels).filter { $0.mData != nil }
-                guard let firstBuffer = valid.first else { return }
+                guard let firstBuffer = valid.first else { return [] }
                 let frames = Int(firstBuffer.mDataByteSize) / MemoryLayout<Float>.size
                 mono = [Float](repeating: 0, count: frames)
                 for buffer in valid {
@@ -206,6 +207,11 @@
                     for i in 0..<frames { mono[i] *= scale }
                 }
             }
+            return mono
+        }
+
+        private func append(_ input: UnsafePointer<AudioBufferList>, interleaved: Bool, channels: Int) {
+            let mono = Self.tapAudio(in: input, interleaved: interleaved, channels: channels)
             guard !mono.isEmpty else { return }
 
             var sumSquares: Float = 0

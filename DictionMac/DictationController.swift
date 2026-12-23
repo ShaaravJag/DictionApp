@@ -6,14 +6,6 @@ import OSLog
 /// `DictationFlow` decides what happens when; this does it.
 @MainActor
 final class DictationController: ObservableObject {
-    /// What the floating pill and the menu show.
-    enum Display: Equatable {
-        case idle
-        case recording(handsFree: Bool)
-        case transcribing
-        case error(String)
-    }
-
     /// A recording, with the settings that applied when it was made.
     struct Clip {
         let audio: RecordedAudio
@@ -32,7 +24,8 @@ final class DictationController: ObservableObject {
         let clip: Clip
     }
 
-    @Published private(set) var display = Display.idle
+    /// What the floating pill and the menu show.
+    @Published private(set) var display = DictationStatus.Display.idle
     @Published private(set) var lastTranscript: String?
     @Published private(set) var lastTiming: String?
     let meter = LevelMeter()
@@ -44,8 +37,7 @@ final class DictationController: ObservableObject {
     var isHoldingModifier: () -> Bool = { false }
 
     @Published private var flow = DictationFlow<Clip, Output>()
-    private var error: String?
-    private var errorTimeout: DispatchWorkItem?
+    private var status = DictationStatus()
     /// Clips are transcribed one after another.
     private var transcribing: Task<Void, Never>?
     /// Pastes also happen one after another.
@@ -122,44 +114,25 @@ final class DictationController: ObservableObject {
     }
 
     private func updateDisplay() {
-        let new: Display
-        if flow.isRecording {
-            new = .recording(handsFree: flow.recording == .handsFree)
-        } else if let error {
-            new = .error(error)
-        } else if flow.isTranscribing {
-            new = .transcribing
-        } else {
-            new = .idle
+        let countdown = status.update(
+            isRecording: flow.isRecording, handsFree: flow.recording == .handsFree,
+            isTranscribing: flow.isTranscribing)
+        if let countdown {
+            DispatchQueue.main.asyncAfter(deadline: .now() + DictationStatus.errorDuration) { [weak self] in
+                self?.status.errorExpired(countdown)
+                self?.updateDisplay()
+            }
         }
-        if case .error = new, errorTimeout == nil { hideErrorLater() }
-        guard new != display else { return }
+        guard status.display != display else { return }
         let wasIdle = display == .idle
-        display = new
-        if new == .idle { overlay.hide() } else if wasIdle { overlay.show() }
+        display = status.display
+        if display == .idle { overlay.hide() } else if wasIdle { overlay.show() }
     }
 
     /// Shows a message in the pill and the menu for a few seconds.
     func showError(_ message: String) {
-        clearError()
-        error = message
+        status.showError(message)
         updateDisplay()
-    }
-
-    /// Runs once the message is on screen: one that arrives while you're recording waits until you finish.
-    private func hideErrorLater() {
-        let work = DispatchWorkItem { [weak self] in
-            self?.clearError()
-            self?.updateDisplay()
-        }
-        errorTimeout = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: work)
-    }
-
-    private func clearError() {
-        error = nil
-        errorTimeout?.cancel()
-        errorTimeout = nil
     }
 
     // MARK: - Recording
@@ -181,7 +154,7 @@ final class DictationController: ObservableObject {
                 logger.error("Computer audio unavailable: \(error.localizedDescription, privacy: .public)")
             }
         }
-        clearError()  // don't let an old message cover this dictation
+        status.clearError()  // don't let an old message cover this dictation
         logger.info("Recording started in \(Date().timeIntervalSince(start), format: .fixed(precision: 2))s")
         send(.recordingStarted)
         if settings.smartSpacing { FocusedTextReader.prepareFrontmostApp() }

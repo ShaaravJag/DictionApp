@@ -12,8 +12,11 @@
 
     /// Lists microphones and tells you when they connect or disconnect.
     public enum AudioDevices {
-        /// Starts the ID of the device `SystemAudioRecorder` makes, so it isn't offered as a microphone.
-        static let ownUIDPrefix = "DictionApp"
+        /// An ID for the device `SystemAudioRecorder` makes. `isOwn` recognizes it, so the device
+        /// isn't offered as a microphone.
+        static func newOwnUID() -> String { "DictionApp-\(UUID().uuidString)" }
+
+        static func isOwn(_ uid: String) -> Bool { uid.hasPrefix("DictionApp-") }
 
         public static func inputs() -> [InputDevice] {
             var addr = address(kAudioHardwarePropertyDevices)
@@ -28,7 +31,7 @@
             return ids.compactMap { id in
                 guard hasInput(id), let uid = string(id, kAudioDevicePropertyDeviceUID),
                     let name = string(id, kAudioObjectPropertyName),
-                    !uid.hasPrefix(ownUIDPrefix)
+                    !isOwn(uid)
                 else { return nil }
                 return InputDevice(uid: uid, name: name)
             }
