@@ -33,6 +33,11 @@ import Testing
         #expect(v.replacements == [Vocabulary.Replacement(from: "gonna", to: "going to")])
     }
 
+    @Test func aLineWithNoWordOnItIsSkipped() {
+        let v = Vocabulary.parse(markdown: "## Words\n|\n- |\n||\nShaarav\n## Slang\n|\n")
+        #expect(v == Vocabulary(words: [.init("Shaarav")]))
+    }
+
     @Test func templateParsesToJustTheExampleSlang() {
         let v = Vocabulary.parse(markdown: Vocabulary.template)
         #expect(v.words.isEmpty)

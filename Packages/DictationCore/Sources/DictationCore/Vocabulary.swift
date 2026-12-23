@@ -104,7 +104,9 @@ public struct Vocabulary: Sendable, Equatable {
     }
 
     private static func parseTerm(_ line: String) -> Term? {
-        let parts = line.split(separator: "|", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
+        let parts = line.split(separator: "|", maxSplits: 1, omittingEmptySubsequences: false).map {
+            $0.trimmingCharacters(in: .whitespaces)
+        }
         let text = parts[0]
         // Skip explanation sentences in the template ("Names, places, brands. Used in every app.")
         guard !text.isEmpty, text.count <= 40, !text.contains("."), !text.contains(":") else { return nil }
