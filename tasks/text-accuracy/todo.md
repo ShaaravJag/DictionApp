@@ -28,7 +28,7 @@ Every task ends with a passing `scripts/check.sh` and its own commit. No existin
   - Verify: failing tests first; only the time lines change in the phrase list
   - Depends on: 1
   - Files: `SpokenNumbers.swift` and its tests, `ModelPhrasesTests.swift`
-- [ ] **Task 5: Filler words** (A2)
+- [x] **Task 5: Filler words** (A2)
   - Acceptance: "ER", "10 mm" and "say ah" are kept; "Hm" is removed; "Mm-hmm" isn't cut in half; no stray comma after "was"
   - Verify: failing tests first; only filler lines change in the phrase list
   - Depends on: 4

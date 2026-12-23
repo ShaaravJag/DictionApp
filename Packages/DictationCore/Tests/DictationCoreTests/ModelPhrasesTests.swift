@@ -25,9 +25,6 @@ import Testing
 }
 
 private let mistakes: [(model: String, today: String, wanted: String)] = [
-    ("I went to the ER last night.", "I went to the last night.", "I went to the ER last night."),
-    ("The ER doctor called back.", "The doctor called back.", "The ER doctor called back."),
-    ("The screw is 10 mm wide.", "The screw is 10 wide.", "The screw is 10 mm wide."),
     ("I always use the Oxford comma.", "I always use the Oxford,", "I always use the Oxford comma."),
     ("There's a missing comma here.", "There's a missing, here.", "There's a missing comma here."),
     ("It was a difficult period for us.", "It was a difficult. For us.", "It was a difficult period for us."),
@@ -45,13 +42,9 @@ private let mistakes: [(model: String, today: String, wanted: String)] = [
     ("You forgot the second comma.", "You forgot the second,", "You forgot the second comma."),
     ("The rebate period ended.", "The rebate. Ended.", "The rebate period ended."),
     ("It's been a rough period.", "It's been a rough.", "It's been a rough period."),
-    ("He said ah and left.", "He said and left.", "He said ah and left."),
-    ("The dentist told me to say ah.", "The dentist told me to say", "The dentist told me to say ah."),
     ("There's zero reason to go.", "There's 0 reason to go.", "There's zero reason to go."),
     ("Three quarters of an hour.", "3 quarters of an hour.", "Three quarters of an hour."),
     ("One in five people.", "One in 5 people.", "1 in 5 people."),
-    ("I was, uh, wondering if you're free.", "I was, wondering if you're free.", "I was wondering if you're free."),
-    ("Hm, let me think.", "Hm, let me think.", "Let me think."),
 ]
 
 private let changed: [(model: String, pasted: String)] = [
@@ -117,6 +110,8 @@ private let changed: [(model: String, pasted: String)] = [
     ("Does 11.30 work?", "Does 11:30 work?"),
     ("Tomorrow 5.30.", "Tomorrow 5:30."),
     ("Take the 5.30 train.", "Take the 5:30 train."),
+    ("I was, uh, wondering if you're free.", "I was wondering if you're free."),
+    ("Hm, let me think.", "Let me think."),
 ]
 
 private let unchanged = [
@@ -228,4 +223,9 @@ private let unchanged = [
     "I have 10 minutes.",
     "One and a half cups.",
     "Half a million.",
+    "I went to the ER last night.",
+    "The ER doctor called back.",
+    "The screw is 10 mm wide.",
+    "He said ah and left.",
+    "The dentist told me to say ah.",
 ]

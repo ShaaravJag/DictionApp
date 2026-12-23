@@ -18,6 +18,10 @@ import Foundation
 public struct SpokenNumbers: Sendable {
     public init() {}
 
+    /// "two", "twelve", "thirty", "hundred"…
+    static let numberWords =
+        [Parser.units, Parser.teens, Parser.tens].flatMap(\.keys).sorted() + ["hundred", "thousand"]
+
     public func apply(_ text: String) -> String {
         guard text.contains(where: { $0.isLetter || $0.isNumber }) else { return text }
         var parser = Parser(tokens: Token.tokenize(text))

@@ -38,7 +38,28 @@ public struct TextFormatter: Sendable {
     }
 
     /// Standalone filler words that never carry meaning in dictated text.
-    static let fillers = ["um", "umm", "uh", "uhh", "uhm", "erm", "er", "ah", "hmm", "mm"]
+    static let fillers = ["um", "umm", "uh", "uhh", "uhm", "erm", "er", "ah", "hm", "hmm", "mm"]
+
+    /// Finds fillers, but not the same letters when they mean something:
+    /// "the ER", "10 mm", "say ah", "mm-hmm" and "uh-oh".
+    private static let filler: String = {
+        let exceptions = [
+            "(?<!\\p{L}-)",  // the second half of "mm-hmm"
+            "(?-i:(?!ER\\b))",  // "ER" in capitals
+            "(?!(?<=\\d\\s|\\b(?:\(SpokenNumbers.numberWords.joined(separator: "|")))\\s)mm\\b)",  // "10 mm", "ten mm"
+            "(?!(?<=\\b(?:say|says|said|saying)\\s)ah\\b)",  // "say ah"
+        ].joined()
+        return "\\b\(exceptions)(?:\(fillers.joined(separator: "|")))\\b(?!-\\p{L})"
+    }()
+
+    /// Words nobody pauses after, so a comma between one of these and a filler goes too:
+    /// "I was, uh, wondering" -> "I was wondering", but "eggs, uh, milk" -> "eggs, milk".
+    private static let unpausedWords = [
+        "a", "an", "the", "my", "your", "his", "our", "their", "am", "are", "was", "were", "of", "to", "at", "from",
+        "with", "for", "by", "into", "and", "but", "or", "if", "because", "than", "very", "gonna", "wanna",
+        "i['’]m", "it['’]s", "he['’]s", "she['’]s", "we['’]re", "you['’]re", "they['’]re",
+        "i['’]ll", "we['’]ll", "you['’]ll", "they['’]ll",
+    ].joined(separator: "|")
 
     public func format(_ raw: String) -> String {
         formatDetailed(raw).text
@@ -73,10 +94,11 @@ public struct TextFormatter: Sendable {
     }
 
     static func stripFillers(_ text: String) -> String {
-        let alternation = fillers.joined(separator: "|")
+        var result = text.replacingOccurrences(
+            of: "(?i)\\b(\(unpausedWords)),\\s*\(filler)[,.…]*\\s*", with: "$1 ", options: .regularExpression)
         // A filler plus any comma/ellipsis right after it, e.g. "Um, so" -> "so".
-        let pattern = "(?i)\\b(?:\(alternation))\\b[,.…]*\\s*"
-        var result = text.replacingOccurrences(of: pattern, with: "", options: .regularExpression)
+        result = result.replacingOccurrences(
+            of: "(?i)\(filler)[,.…]*\\s*", with: "", options: .regularExpression)
         // Tidy punctuation left dangling by a removed filler: "word ," -> "word,".
         result = result.replacingOccurrences(of: "\\s+([,.!?;:])", with: "$1", options: .regularExpression)
         // A sentence that now starts with a comma: "Hello. , then" -> "Hello. then".
