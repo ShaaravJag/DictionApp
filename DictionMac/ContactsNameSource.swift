@@ -7,8 +7,8 @@ import OSLog
 /// Everything stays on this Mac, in memory.
 @MainActor
 final class ContactsNameSource {
-    /// Called with the new name list whenever it is (re)loaded.
-    var onChange: (([Vocabulary.Term]) -> Void)?
+    /// Called whenever `names` is (re)loaded.
+    var onChange: (() -> Void)?
     private(set) var names: [Vocabulary.Term] = []
 
     private let logger = Logger(subsystem: "com.dictionapp.mac", category: "contacts")
@@ -45,7 +45,7 @@ final class ContactsNameSource {
         observer = nil
         pendingRefresh?.cancel()
         names = []
-        onChange?([])
+        onChange?()
     }
 
     /// Contacts changes arrive in bursts (e.g. iCloud sync), so wait for them to settle.
@@ -65,7 +65,7 @@ final class ContactsNameSource {
         names = terms
         logger.info(
             "Loaded \(terms.count) contact names in \(Date().timeIntervalSince(start), format: .fixed(precision: 2))s")
-        onChange?(terms)
+        onChange?()
     }
 
     /// Names the dictionary doesn't already know (e.g. "Anirudh", "Jaxon"). Common names like

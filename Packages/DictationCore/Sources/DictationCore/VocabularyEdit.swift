@@ -48,9 +48,7 @@ extension VocabularyEntry {
         }
         return result
     }
-}
 
-extension VocabularyEntry {
     /// Without stray spaces, empty or repeated spellings, or (for names and slang) a spelling
     /// that only differs in capitals: having the word in the list already fixes those.
     var cleaned: VocabularyEntry {

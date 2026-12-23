@@ -12,8 +12,8 @@ final class VocabularyStore {
             .appendingPathComponent("Vocabulary.md")
     }()
 
-    /// Called with the parsed file whenever its contents change.
-    var onChange: ((Vocabulary) -> Void)?
+    /// Called whenever the file's contents change, or it can't be read.
+    var onChange: (() -> Void)?
     private(set) var vocabulary = Vocabulary()
     private(set) var overview = VocabularyOverview(markdown: "")
     /// Set while the file can't be read.
@@ -77,7 +77,7 @@ final class VocabularyStore {
             // Keep using the words we have.
             logger.error("Couldn't read vocabulary file: \(error.localizedDescription, privacy: .public)")
             problem = "Can't read the vocabulary file. DictionApp is using the words it already had."
-            onChange?(vocabulary)
+            onChange?()
             return
         }
         guard contents != lastContents || problem != nil else { return }
@@ -88,7 +88,7 @@ final class VocabularyStore {
         logger.info(
             "Vocabulary loaded: \(self.vocabulary.words.count) words, \(self.vocabulary.slang.count) slang, \(self.vocabulary.replacements.count) replacements"
         )
-        onChange?(vocabulary)
+        onChange?()
     }
 
     /// Editors either rewrite the file in place or save a new copy and swap it in,

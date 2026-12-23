@@ -32,8 +32,8 @@ final class VocabularyController: ObservableObject {
     }
 
     func start() {
-        store.onChange = { [weak self] _ in self?.rebuild() }
-        contacts.onChange = { [weak self] _ in self?.rebuild() }
+        store.onChange = { [weak self] in self?.rebuild() }
+        contacts.onChange = { [weak self] in self?.rebuild() }
         store.start()
         if settings.useContactNames { applyContactsSetting() }
     }

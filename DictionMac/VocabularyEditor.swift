@@ -13,6 +13,7 @@ final class VocabularyEditor: ObservableObject {
     /// Asks before saving a spelling that would change an everyday word.
     struct Warning {
         var text: String
+        var entry: VocabularyEntry
         var change: VocabularyChange
     }
 
@@ -70,14 +71,14 @@ final class VocabularyEditor: ObservableObject {
                 let words = everyday.map { "“\($0)”" }.joined(separator: " and ")
                 let place = list == .slang ? " in Casual apps" : ""
                 warning = Warning(
-                    text: "Every \(words) you say\(place) will be written as “\(entry.text)”.", change: change)
+                    text: "Every \(words) you say\(place) will be written as “\(entry.text)”.",
+                    entry: entry, change: change)
             }
         }
     }
 
     func saveAnyway(_ warning: Warning) {
-        if case .add(let entry) = warning.change { save(entry, warning.change) }
-        if case .replace(_, let entry) = warning.change { save(entry, warning.change) }
+        save(warning.entry, warning.change)
     }
 
     /// Clicked a word in the last dictation: it goes in the box for what was heard.
@@ -108,7 +109,10 @@ final class VocabularyEditor: ObservableObject {
     }
 
     func delete(_ entry: VocabularyEntry) {
-        make(.remove(entry), done: "Deleted “\(entry.list == .swaps ? entry.heard[0] : entry.text)”.")
+        // Leaves a new word you're halfway through typing.
+        make(
+            .remove(entry), done: "Deleted “\(entry.list == .swaps ? entry.heard[0] : entry.text)”.",
+            keepsForm: editing == nil)
     }
 
     func undo() {
@@ -121,11 +125,10 @@ final class VocabularyEditor: ObservableObject {
         }
     }
 
-    private func make(_ change: VocabularyChange, done: String, nothingToDo: String = "") {
+    private func make(_ change: VocabularyChange, done: String, nothingToDo: String = "", keepsForm: Bool = false) {
         attempt {
             let saved = try vocabulary.apply(change)
-            // Deleting a row leaves a new word you're halfway through typing.
-            if case .remove = change, editing == nil {} else { clear() }
+            if !keepsForm { clear() }
             if let saved { lastChange = saved }
             message = Message(text: saved == nil ? nothingToDo : done)
         }
