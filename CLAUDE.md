@@ -10,6 +10,7 @@ Specs are in `spec/` (start with `capability-map.md`), the current plan and task
 scripts/check.sh             # formatting, unit tests, app build. Run before every commit
 scripts/check.sh --models    # plus the real speech model (minutes). Run after audio or transcription changes
 scripts/install.sh           # check, build Release, replace /Applications/DictionApp.app. Ask first
+scripts/voice-test.sh        # score the user's own recorded voice (`record` first). Prints their names: don't repeat them
 xcodegen generate            # after adding or removing files in DictionMac/
 xcrun swift-format format -i -r DictionMac Packages/DictationCore/{Package.swift,Sources,Tests}
 ```
@@ -17,6 +18,7 @@ xcrun swift-format format -i -r DictionMac Packages/DictationCore/{Package.swift
 ## Layout
 
 - `Packages/DictationCore/`: audio, transcription, text rules, and every decision that can be tested without macOS UI. No AppKit.
+- `Packages/DictationCore/Sources/VoiceTest/`: the voice test, a command-line tool that isn't part of the app. Its recordings stay in Application Support.
 - `DictionMac/`: the menu bar app. Keys, pasting, permissions, menu and overlay. No test target, so keep logic out of it.
 - `project.yml` is the source of truth for `DictionApp.xcodeproj` and `Info.plist`.
 

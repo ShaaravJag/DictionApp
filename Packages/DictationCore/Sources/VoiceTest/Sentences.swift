@@ -43,7 +43,7 @@ extension Sentence {
         (Group.times, "Wake me up at five thirty.", "Wake me up at 5:30."),
         (.times, "Can we meet Tuesday at four fifteen?", "Can we meet Tuesday at 4:15?"),
         (.times, "The three thirty meeting got moved.", "The 3:30 meeting got moved."),
-        (.times, "Practice is from five thirty to seven.", "Practice is from 5:30 to 7."),
+        (.times, "The game is from five thirty to seven.", "The game is from 5:30 to 7."),
         (.times, "I'll be there around nine forty five.", "I'll be there around 9:45."),
         (.times, "The bus leaves at ten oh five.", "The bus leaves at 10:05."),
         (.times, "Call me at six p m.", "Call me at 6pm."),

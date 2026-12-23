@@ -1,4 +1,5 @@
 import AVFoundation
+import AppKit
 import DictationCore
 import Foundation
 
@@ -19,7 +20,14 @@ struct VoiceTest {
         switch arguments {
         case ["record"]: try await record(in: .standard)
         case ["delete"]: try await delete(.standard)
-        default: throw Problem("Usage: scripts/voice-test.sh [record | delete]")
+        case []: try await score(.standard, model: .ultra)
+        default:
+            guard arguments.count == 2, arguments[0] == "--model", let model = ParakeetModel(rawValue: arguments[1])
+            else {
+                let models = ParakeetModel.allCases.map(\.rawValue).joined(separator: " | ")
+                throw Problem("Usage: scripts/voice-test.sh [record | delete | --model <\(models)>]")
+            }
+            try await score(.standard, model: model)
         }
     }
 
@@ -50,6 +58,49 @@ struct VoiceTest {
             readLine: typedLine,
             show: show
         ).run()
+    }
+
+    /// The same steps as a dictation into a Standard app with the default settings.
+    /// Names in your contacts aren't used: only the ones in your vocabulary.
+    @MainActor
+    private static func score(_ folder: VoiceFolder, model: ParakeetModel) async throws {
+        guard !(try folder.recordings().isEmpty) else {
+            throw Problem("There's nothing to score yet. First run:  scripts/voice-test.sh record")
+        }
+        let vocabulary = try vocabulary()
+        let results = try await results(folder, model: model, vocabulary: vocabulary)
+        show(Score.report(results))
+    }
+
+    @MainActor
+    static func results(
+        _ folder: VoiceFolder, model: ParakeetModel, vocabulary: Vocabulary
+    ) async throws -> [(sentence: Sentence, pasted: String)] {
+        let words = WordLists(isSpelledRight: {
+            NSSpellChecker.shared.checkSpelling(of: $0, startingAt: 0).location == NSNotFound
+        })
+        _ = words.dictionaryWords()
+        words.setCustomNames(vocabulary.words.map(\.text))
+
+        // Loaded only if there's a recording it hasn't heard yet.
+        var loaded: ParakeetTranscriber?
+        func transcriber() async throws -> ParakeetTranscriber {
+            if let loaded { return loaded }
+            let new = ParakeetTranscriber(model: model)
+            try await new.prepare { _ in }
+            await new.setCommonWordCheck { await words.isCommonWord($0) }
+            await new.setVocabulary(standard: vocabulary.words, casual: [])
+            loaded = new
+            return new
+        }
+        let names = vocabulary.words.map { ([$0.text] + $0.aliases).joined(separator: " | ") }
+        let heard = try await Listener(folder: folder, model: model.rawValue, names: names).heard {
+            try await transcriber().transcribe($0)
+        }
+
+        let replacer = VocabularyReplacer(vocabulary.textReplacements(casual: false))
+        let formatter = TextFormatter(isProperNoun: { words.isProperNoun($0) })
+        return heard.map { ($0.sentence, formatter.format(replacer.apply($0.text))) }
     }
 
     private static func delete(_ folder: VoiceFolder) async throws {

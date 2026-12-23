@@ -14,7 +14,7 @@ Every task ends with a passing `scripts/check.sh` and its own commit. No existin
   - Verify: a silent dry run with a synthetic voice in a temporary folder; the user records one sentence to prove the microphone works
   - Depends on: none
   - Files: `Package.swift`, `Sources/VoiceTest/` (tool and sentences), `scripts/voice-test.sh`
-- [ ] **Task 3: Score the recordings** (A5)
+- [x] **Task 3: Score the recordings** (A5)
   - Acceptance: `scripts/voice-test.sh` prints a score for each group and every sentence that came out wrong; it can rescore without running the model again
   - Verify: tests for the scoring; a full run with synthetic recordings
   - Depends on: 2

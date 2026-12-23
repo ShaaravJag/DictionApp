@@ -92,3 +92,69 @@ import Testing
         #expect(Set(all.map(\.say)).count == all.count)
     }
 }
+
+@Suite struct VoiceScoringTests {
+    func isRight(_ group: Sentence.Group, want: String, got: String, name: String? = nil) -> Bool {
+        Score.isRight(got, for: Sentence(group: group, say: "", want: want, name: name))
+    }
+
+    @Test func ignoresPunctuationTheModelChose() {
+        #expect(isRight(.everyday, want: "I'm late but I'll be there.", got: "I’m late, but I'll be there"))
+        #expect(isRight(.numbers, want: "About two-thirds came.", got: "About two thirds came."))
+        #expect(!isRight(.everyday, want: "I'll be there.", got: "I'll be here."))
+    }
+
+    @Test func numbersAndTimesMustBeExact() {
+        #expect(!isRight(.times, want: "Wake me up at 5:30.", got: "Wake me up at 5.30."))
+        #expect(!isRight(.numbers, want: "The answer is 2.15.", got: "The answer is 2:15."))
+        #expect(!isRight(.numbers, want: "It costs $2.50.", got: "It costs 2.50."))
+    }
+
+    @Test func commandsAndFillersCountPunctuation() {
+        #expect(isRight(.commands, want: "How are you?", got: "How are you?"))
+        #expect(!isRight(.commands, want: "How are you?", got: "How are you question mark"))
+        #expect(!isRight(.commands, want: "First point\nSecond point", got: "First point second point"))
+        #expect(!isRight(.fillers, want: "I was wondering.", got: "I was, wondering."))
+        #expect(isRight(.commands, want: "First point\nSecond point", got: "First point\nSecond point."))
+    }
+
+    @Test func namesOnlyNeedYourSpelling() {
+        #expect(isRight(.names, want: "Ask Tejas about it.", got: "asked Tejas about that", name: "Tejas"))
+        #expect(!isRight(.names, want: "Ask Tejas about it.", got: "Ask tejas about it.", name: "Tejas"))
+        #expect(!isRight(.names, want: "Ask Sam about it.", got: "Ask Samir about it.", name: "Sam"))
+    }
+
+    @Test func reportListsMistakesAndCounts() {
+        let sentences = Sentence.general.filter { $0.group == .times }.prefix(2)
+        let report = Score.report(sentences.map { ($0, $0.say == sentences.first?.say ? $0.want : "Something else") })
+        #expect(report.contains("got     Something else"))
+        #expect(report.contains("Times                1 of 2"))
+        #expect(report.contains("All                  1 of 2"))
+        #expect(!report.contains("Numbers"))
+    }
+
+    @Test func heardTextIsReusedUntilSomethingChanges() async throws {
+        let folder = VoiceFolder(url: FileManager.default.temporaryDirectory.appending(path: "voice-test-\(UUID())"))
+        defer { try? folder.deleteAll() }
+        let sentence = Sentence(group: .everyday, say: "One.", want: "One.")
+        let beep = RecordedAudio(samples: Array(repeating: 0.3, count: 48_000), sampleRate: 48_000)
+        try folder.save(beep, for: sentence)
+
+        var listened = 0
+        func hear(_ names: [String]) async throws -> [String] {
+            try await Listener(folder: folder, model: "ultra", names: names).heard { _ in
+                listened += 1
+                return "one"
+            }.map(\.text)
+        }
+        #expect(try await hear(["Tejas"]) == ["one"])
+        #expect(try await hear(["Tejas"]) == ["one"])
+        #expect(listened == 1)
+        _ = try await hear(["Tejas", "Priyanka"])  // the names it listens for changed
+        #expect(listened == 2)
+        try folder.removeLast()
+        try folder.save(beep, for: sentence)  // read again
+        _ = try await hear(["Tejas", "Priyanka"])
+        #expect(listened == 3)
+    }
+}

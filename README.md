@@ -92,3 +92,13 @@ project.yml               XcodeGen spec (run `xcodegen generate` after adding fi
 scripts/check.sh            # formatting, unit tests, app build
 scripts/check.sh --models   # the same, plus the real speech models (takes a few minutes)
 ```
+
+## Test it with your voice
+
+```bash
+scripts/voice-test.sh record    # read about 40 sentences aloud (5 minutes; stop and carry on any time)
+scripts/voice-test.sh           # what came out wrong, and a score for each kind of sentence
+scripts/voice-test.sh delete    # delete the recordings and results
+```
+
+The recordings stay on this Mac, in `~/Library/Application Support/DictionApp/Voice Test`. This is the only thing that ever saves your voice: normal dictation doesn't.

@@ -24,7 +24,7 @@ format() {
 }
 unit_tests() { swift test --package-path Packages/DictationCore; }
 model_tests() {
-  DICTATION_E2E=1 swift test --package-path Packages/DictationCore --filter TranscriberIntegrationTests
+  DICTATION_E2E=1 swift test --package-path Packages/DictationCore --filter IntegrationTests
 }
 app_build() {
   xcodebuild -project DictionApp.xcodeproj -scheme DictionMac -configuration Debug \

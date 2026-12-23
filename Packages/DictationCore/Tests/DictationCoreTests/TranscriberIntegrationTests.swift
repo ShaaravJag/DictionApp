@@ -321,23 +321,4 @@ struct TranscriberIntegrationTests {
             #expect(cleaned[2].text.lowercased().contains("friday"))
         }
     }
-
-    private func synthesize(_ sentence: String, voice: String? = nil, rate: Int? = nil) throws -> RecordedAudio {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent(
-            "dictation-e2e-\(UUID().uuidString).aiff")
-        defer { try? FileManager.default.removeItem(at: url) }
-        let say = Process()
-        say.executableURL = URL(fileURLWithPath: "/usr/bin/say")
-        say.arguments =
-            ["-o", url.path] + (voice.map { ["-v", $0] } ?? []) + (rate.map { ["-r", "\($0)"] } ?? []) + [sentence]
-        try say.run()
-        say.waitUntilExit()
-
-        let file = try AVAudioFile(forReading: url)
-        let format = file.processingFormat
-        let buffer = try #require(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(file.length)))
-        try file.read(into: buffer)
-        let samples = Array(UnsafeBufferPointer(start: buffer.floatChannelData![0], count: Int(buffer.frameLength)))
-        return RecordedAudio(samples: samples, sampleRate: format.sampleRate)
-    }
 }

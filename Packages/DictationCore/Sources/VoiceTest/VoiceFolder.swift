@@ -75,7 +75,7 @@ struct VoiceFolder {
             let samples = buffer.floatChannelData?[0]
         else { throw CocoaError(.fileWriteUnknown) }
         buffer.frameLength = buffer.frameCapacity
-        audio.samples.withUnsafeBufferPointer { samples.update(from: $0.baseAddress!, count: $0.count) }
+        samples.update(from: audio.samples, count: audio.samples.count)
         try AVAudioFile(forWriting: url, settings: format.settings).write(from: buffer)
     }
 }
