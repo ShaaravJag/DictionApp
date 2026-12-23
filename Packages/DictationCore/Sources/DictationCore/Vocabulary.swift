@@ -40,8 +40,6 @@ public struct Vocabulary: Sendable, Equatable {
 
     public var isEmpty: Bool { words.isEmpty && slang.isEmpty && replacements.isEmpty }
 
-    private enum Section { case none, words, slang, replacements }
-
     /// Parses the vocabulary file.
     ///
     /// - `## Words` / `## Slang`: one term per line, optionally `Term | alias, alias`.
@@ -51,70 +49,14 @@ public struct Vocabulary: Sendable, Equatable {
     ///   period or colon (explanations), are ignored too.
     public static func parse(markdown: String) -> Vocabulary {
         var vocabulary = Vocabulary()
-        var section = Section.none
-        var inComment = false
-
-        for rawLine in markdown.components(separatedBy: .newlines) {
-            var line = rawLine.trimmingCharacters(in: .whitespaces)
-
-            if inComment {
-                if line.contains("-->") { inComment = false }
-                continue
-            }
-            if line.hasPrefix("<!--") {
-                if !line.contains("-->") { inComment = true }
-                continue
-            }
-
-            if line.hasPrefix("#") {
-                let title = line.drop(while: { $0 == "#" }).trimmingCharacters(in: .whitespaces).lowercased()
-                if title.hasPrefix("word") || title.hasPrefix("name") {
-                    section = .words
-                } else if title.hasPrefix("slang") {
-                    section = .slang
-                } else if title.hasPrefix("replacement") {
-                    section = .replacements
-                } else {
-                    section = .none
-                }
-                continue
-            }
-
-            // Allow Markdown list syntax: "- word", "* word", "1. word".
-            if let range = line.range(of: "^([-*•]|\\d+\\.)\\s+", options: .regularExpression) {
-                line.removeSubrange(range)
-            }
-            if line.isEmpty || line.hasPrefix(">") { continue }
-
-            switch section {
-            case .none:
-                continue
-            case .words, .slang:
-                guard let term = parseTerm(line) else { continue }
-                if section == .words { vocabulary.words.append(term) } else { vocabulary.slang.append(term) }
-            case .replacements:
-                let parts = line.components(separatedBy: "->")
-                guard parts.count == 2 else { continue }
-                let from = parts[0].trimmingCharacters(in: .whitespaces)
-                let to = parts[1].trimmingCharacters(in: .whitespaces)
-                if !from.isEmpty { vocabulary.replacements.append(Replacement(from: from, to: to)) }
+        for entry in VocabularyLine.read(markdown).compactMap(\.entry) {
+            switch entry.list {
+            case .names: vocabulary.words.append(Term(entry.text, aliases: entry.heard))
+            case .slang: vocabulary.slang.append(Term(entry.text, aliases: entry.heard))
+            case .swaps: vocabulary.replacements.append(Replacement(from: entry.heard[0], to: entry.text))
             }
         }
         return vocabulary
-    }
-
-    private static func parseTerm(_ line: String) -> Term? {
-        let parts = line.split(separator: "|", maxSplits: 1, omittingEmptySubsequences: false).map {
-            $0.trimmingCharacters(in: .whitespaces)
-        }
-        let text = parts[0]
-        // Skip explanation sentences in the template ("Names, places, brands. Used in every app.")
-        guard !text.isEmpty, text.count <= 40, !text.contains("."), !text.contains(":") else { return nil }
-        let aliases =
-            parts.count > 1
-            ? parts[1].split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-            : []
-        return Term(text, aliases: aliases)
     }
 
     /// The starter file written on first launch.
