@@ -51,5 +51,5 @@ Every task ends with a passing `scripts/check.sh` and its own commit. No existin
   - Acceptance: the six success criteria are met and recorded, with scores only; mistakes the voice test found are listed for the user; the README is current
   - Verify: `scripts/check.sh --models`; time a 200-word dictation; score the user's voice with the old and new rules; code review; scan the commits for private content; **ask to install**; **ask to push and merge**
   - Depends on: 3, 7, and the user's recordings
-  - Done so far: everything except scoring the user's voice, installing, and pushing
+  - Done so far: everything except scoring the user's voice and pushing. Installed 2026-12-23 (`cc7b331`)
   - Files: `spec/SPEC-text-accuracy.md`, `README.md`
