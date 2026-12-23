@@ -1,6 +1,6 @@
 # Spec: text-accuracy — V1
 
-Status: approved 2026-12-23
+Status: implemented 2026-12-23, except criterion 6 (see Results)
 Module: `text-accuracy` in [capability-map.md](capability-map.md)
 
 ## Objective
@@ -134,7 +134,7 @@ Everything in `SPEC-baseline.md` applies. Also:
 | 3 | 49 of the 194 texts the model wrote were wrong before. All 49 are fixed, and the other 145 are unchanged |
 | 4 | 0 of 90 everyday sentences damaged, 9 of 22 names fixed |
 | 5 | All the rules together take about 2 ms for 200 words |
-| 6 | Waiting for the user's recordings |
+| 6 | Not measured. The user tried the installed app, said it works, and set the recordings aside |
 
 Comparing the old and new rules on 120 more sentences found several side effects, each fixed with a test first. Known limits:
 
