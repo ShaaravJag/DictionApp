@@ -33,7 +33,7 @@ Every task ends with a passing `scripts/check.sh` and its own commit. No existin
   - Verify: failing tests first; only filler lines change in the phrase list
   - Depends on: 4
   - Files: `TextFormatter.swift` and its tests, `ModelPhrasesTests.swift`
-- [ ] **Task 6: Command words used as ordinary words** (A3)
+- [x] **Task 6: Command words used as ordinary words** (A3)
   - Acceptance: every A3 example is unchanged, and every listed command still works
   - Verify: failing tests first; only command-word lines change in the phrase list
   - Depends on: 5

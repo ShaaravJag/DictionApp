@@ -25,23 +25,9 @@ import Testing
 }
 
 private let mistakes: [(model: String, today: String, wanted: String)] = [
-    ("I always use the Oxford comma.", "I always use the Oxford,", "I always use the Oxford comma."),
-    ("There's a missing comma here.", "There's a missing, here.", "There's a missing comma here."),
-    ("It was a difficult period for us.", "It was a difficult. For us.", "It was a difficult period for us."),
-    ("I have a quiz in third period.", "I have a quiz in third.", "I have a quiz in third period."),
-    (
-        "Dinosaurs lived in the Jurassic period.", "Dinosaurs lived in the Jurassic.",
-        "Dinosaurs lived in the Jurassic period."
-    ),
     ("two-thirds of the class.", "2-thirds of the class.", "Two-thirds of the class."),
     ("Two-thirds of the class.", "2-thirds of the class.", "Two-thirds of the class."),
     ("Zero chance.", "0 chance.", "Zero chance."),
-    ("Our exciting new line of shoes.", "Our exciting\nOf shoes.", "Our exciting new line of shoes."),
-    ("They have a brand new line of shoes.", "They have a brand\nOf shoes.", "They have a brand new line of shoes."),
-    ("Remove that extra comma.", "Remove that extra,", "Remove that extra comma."),
-    ("You forgot the second comma.", "You forgot the second,", "You forgot the second comma."),
-    ("The rebate period ended.", "The rebate. Ended.", "The rebate period ended."),
-    ("It's been a rough period.", "It's been a rough.", "It's been a rough period."),
     ("There's zero reason to go.", "There's 0 reason to go.", "There's zero reason to go."),
     ("Three quarters of an hour.", "3 quarters of an hour.", "Three quarters of an hour."),
     ("One in five people.", "One in 5 people.", "1 in 5 people."),
@@ -228,4 +214,15 @@ private let unchanged = [
     "The screw is 10 mm wide.",
     "He said ah and left.",
     "The dentist told me to say ah.",
+    "I always use the Oxford comma.",
+    "There's a missing comma here.",
+    "It was a difficult period for us.",
+    "I have a quiz in third period.",
+    "Dinosaurs lived in the Jurassic period.",
+    "Our exciting new line of shoes.",
+    "They have a brand new line of shoes.",
+    "Remove that extra comma.",
+    "You forgot the second comma.",
+    "The rebate period ended.",
+    "It's been a rough period.",
 ]

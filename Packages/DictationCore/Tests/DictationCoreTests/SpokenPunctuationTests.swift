@@ -101,3 +101,47 @@ import Testing
         #expect(formatter.format("I love music exclamation point exclamation point.") == "I love music!!")
     }
 }
+
+/// "comma", "period" and "new line" are also ordinary words.
+@Suite struct CommandWordsInSentencesTests {
+    @Test(arguments: [
+        "I always use the Oxford comma.",
+        "There's a missing comma here.",
+        "Remove that extra comma.",
+        "You forgot the second comma.",
+        "It was a difficult period for us.",
+        "It's been a rough period.",
+        "We had a really difficult period.",
+        "I have a quiz in third period.",
+        "My second period teacher is nice.",
+        "Dinosaurs lived in the Jurassic period.",
+        "The rebate period ended.",
+        "The return period starts Monday.",
+        "They have a brand new line of shoes.",
+        "Our exciting new line of shoes.",
+    ])
+    func staysAWord(model: String) {
+        #expect(TextFormatter().format(model) == model)
+    }
+
+    @Test(arguments: [
+        ("I'm done period", "I'm done."),
+        ("Hi John comma", "Hi John,"),
+        ("That's the plan period", "That's the plan."),
+        ("The test was difficult period", "The test was difficult."),
+        ("She's the best period", "She's the best."),
+        ("He finished third period", "He finished third."),
+        ("I studied at Oxford comma then moved", "I studied at Oxford, then moved"),
+        ("Something is missing comma I think", "Something is missing, I think"),
+        ("First comma we should eat", "First, we should eat"),
+        ("He came in second comma I came in third", "He came in second, I came in third"),
+        ("It was rough period. We got through it.", "It was rough. We got through it."),
+        ("First point new line second point", "First point\nSecond point"),
+        ("I'll be there new line of course", "I'll be there\nOf course"),
+        ("I'm done period of course", "I'm done. Of course"),
+        ("Buy eggs comma milk comma and bread", "Buy eggs, milk, and bread"),
+    ])
+    func stillACommand(said: String, expected: String) {
+        #expect(TextFormatter().format(said) == expected)
+    }
+}

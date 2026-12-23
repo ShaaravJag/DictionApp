@@ -33,12 +33,23 @@ public struct SpokenPunctuation: Sendable {
         var literalAfter: Set<String> = SpokenPunctuation.determiners
         /// If one of these words comes right after the command, it's a normal word ("period of time").
         var literalBefore: Set<String> = []
+        /// Descriptions that make it a normal word, but only after certain other words.
+        var literalPhrases: [LiteralPhrase] = []
+        /// If one of these comes right after "the … command", it's a normal word ("the rebate period ended").
+        var literalVerbs: Set<String> = []
         /// Bare "quote" / "unquote": only a command when paired with the other half,
         /// so "so-called quote unquote experts" stays as words.
         var pairedOnly = false
         /// Only a command at the very end or right before a spoken line break.
         /// Used for "Colin", which is how the model often hears "colon".
         var onlyBeforeBreakOrEnd = false
+    }
+
+    /// A description needs a noun after it once there's an "a" or "the": "a difficult period" is a
+    /// normal word, but "the test was difficult period" is the command.
+    struct LiteralPhrase {
+        let descriptions: Set<String>
+        var after: Set<String> = SpokenPunctuation.determiners
     }
 
     static let determiners: Set<String> = [
@@ -54,21 +65,51 @@ public struct SpokenPunctuation: Sendable {
         "sigmoid", "historical", "certain",
     ])
 
+    private static let ordinals: Set<String> = [
+        "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth",
+    ]
+
+    private static let periodPhrases = [
+        LiteralPhrase(descriptions: [
+            "difficult", "rough", "hard", "tough", "busy", "quiet", "slow", "stressful", "strange", "weird", "dark",
+            "good", "great", "bad", "new", "early", "late", "later", "previous", "current", "different", "single",
+            "specific", "fixed", "limited", "extended", "longer", "shorter", "critical", "crucial", "important",
+            "exciting", "warranty", "incubation", "honeymoon", "enrollment", "jurassic", "triassic", "cretaceous",
+            "medieval", "colonial", "victorian", "classical", "romantic", "baroque", "renaissance",
+        ]),
+        // School: "a quiz in third period", "my second period teacher".
+        LiteralPhrase(
+            descriptions: ordinals, after: determiners.union(["in", "during", "before", "after", "until", "for"])),
+    ]
+
+    private static let commaPhrases = [
+        LiteralPhrase(
+            descriptions: ordinals.union(["oxford", "serial", "missing", "extra", "single", "last", "next", "trailing"])
+        )
+    ]
+
     static let commands: [Command] = [
         Command(phrases: ["new paragraph"], symbol: "\n\n", kind: .lineBreak, next: .capitalize),
-        Command(phrases: ["new line", "newline", "next line"], symbol: "\n", kind: .lineBreak, next: .capitalize),
+        Command(
+            phrases: ["new line", "newline", "next line"], symbol: "\n", kind: .lineBreak, next: .capitalize,
+            literalAfter: determiners.union(["brand"]), literalBefore: ["of"]),
         Command(phrases: ["question mark"], symbol: "?", kind: .trailing, next: .capitalize),
         Command(phrases: ["exclamation point", "exclamation mark"], symbol: "!", kind: .trailing, next: .capitalize),
         Command(phrases: ["full stop"], symbol: ".", kind: .trailing, next: .capitalize),
         Command(
             phrases: ["period"], symbol: ".", kind: .trailing, next: .capitalize,
-            literalAfter: periodModifiers, literalBefore: ["of", "in", "when", "where", "during", "is", "was"]),
+            literalAfter: periodModifiers, literalBefore: ["of", "in", "when", "where", "during", "is", "was"],
+            literalPhrases: periodPhrases,
+            literalVerbs: [
+                "ends", "ended", "starts", "started", "begins", "began", "lasts", "lasted", "expires", "expired",
+            ]),
         Command(phrases: ["semicolon", "semi colon"], symbol: ";", kind: .trailing, next: .lowercase),
         Command(
             phrases: ["colon"], symbol: ":", kind: .trailing, next: .leave,
             literalAfter: periodModifiers, literalBefore: ["cancer", "health"]),
         Command(phrases: ["colin"], symbol: ":", kind: .trailing, next: .leave, onlyBeforeBreakOrEnd: true),
-        Command(phrases: ["comma"], symbol: ",", kind: .trailing, next: .lowercase),
+        Command(
+            phrases: ["comma"], symbol: ",", kind: .trailing, next: .lowercase, literalPhrases: commaPhrases),
         Command(phrases: ["dot dot dot", "ellipsis"], symbol: "…", kind: .trailing, next: .leave),
         Command(phrases: ["em dash"], symbol: "—", kind: .joining, next: .leave),
         Command(
@@ -199,18 +240,35 @@ public struct SpokenPunctuation: Sendable {
     }
 
     private static func isLiteral(_ command: Command, before: String, after: String) -> Bool {
-        if let previous = before.split(whereSeparator: { !$0.isLetter }).last,
-            command.literalAfter.contains(previous.lowercased())
-        {
-            // Literal only if the model didn't put punctuation between the two words.
-            let gap = before.reversed().prefix { !$0.isLetter }
-            if !gap.contains(where: { modelPunctuation.contains($0) }) { return true }
+        // Only if the model didn't put punctuation between the command and the word next to it.
+        func isJoined<S: Sequence>(_ side: S) -> Bool where S.Element == Character {
+            !side.prefix { !$0.isLetter }.contains { modelPunctuation.contains($0) }
         }
-        if let nextWord = after.split(whereSeparator: { !$0.isLetter }).first,
-            command.literalBefore.contains(nextWord.lowercased())
-        {
-            let gap = after.prefix { !$0.isLetter }
-            if !gap.contains(where: { modelPunctuation.contains($0) }) { return true }
+        func words<S: StringProtocol>(_ text: S) -> [String] {
+            text.split(whereSeparator: { !$0.isLetter }).map { $0.lowercased() }
+        }
+        // The nearest few words, closest first.
+        let previous = isJoined(before.reversed()) ? Array(words(before.suffix(80)).reversed()) : []
+        let next = isJoined(after) ? words(after.prefix(40)) : []
+
+        if let description = previous.first {
+            if command.literalAfter.contains(description) { return true }
+            // "a really difficult period"
+            let start = previous.dropFirst().first { !["really", "very", "pretty", "super", "so"].contains($0) }
+            if let start,
+                command.literalPhrases.contains(where: {
+                    $0.descriptions.contains(description) && $0.after.contains(start)
+                })
+            {
+                return true
+            }
+        }
+        if let following = next.first {
+            // "new line of products", but "new line of course I'll be there"
+            if command.literalBefore.contains(following), next.prefix(2) != ["of", "course"] { return true }
+            if command.literalVerbs.contains(following), previous.count > 1, determiners.contains(previous[1]) {
+                return true
+            }
         }
         return false
     }
