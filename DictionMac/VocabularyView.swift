@@ -6,11 +6,9 @@ struct VocabularyView: View {
     @ObservedObject var editor: VocabularyEditor
     @ObservedObject var vocabulary: VocabularyController
 
-    private enum Field { case text, heard }
-    @FocusState private var focus: Field?
+    @FocusState private var focus: VocabularyEditor.Box?
 
     private var isSwaps: Bool { editor.list == .swaps }
-    private var firstField: Field { isSwaps ? .heard : .text }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -26,12 +24,28 @@ struct VocabularyView: View {
 
             form
             message
+            lastDictation
             entries
+            unusableLines
             footer
         }
         .padding(16)
-        .onAppear { focus = firstField }
-        .onChange(of: editor.focusRequests) { focus = firstField }
+        .onAppear { focus = editor.focusRequest.box }
+        .onChange(of: editor.focusRequest) { focus = editor.focusRequest.box }
+        .alert(
+            "That's an everyday word",
+            isPresented: Binding {
+                editor.warning != nil
+            } set: {
+                if !$0 { editor.warning = nil }
+            },
+            presenting: editor.warning
+        ) { warning in
+            Button("Save Anyway") { editor.saveAnyway(warning) }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text($0.text)
+        }
     }
 
     private var form: some View {
@@ -54,7 +68,8 @@ struct VocabularyView: View {
         }
     }
 
-    private func box(_ label: String, text: Binding<String>, example: String, field: Field) -> some View {
+    private func box(_ label: String, text: Binding<String>, example: String, field: VocabularyEditor.Box) -> some View
+    {
         VStack(alignment: .leading, spacing: 4) {
             Text(label).font(.callout)
             TextField(label, text: text, prompt: Text(example))
@@ -78,6 +93,55 @@ struct VocabularyView: View {
                 }
                 Spacer()
                 if editor.lastChange != nil { Button("Undo Last Change", action: editor.undo) }
+            }
+        }
+    }
+
+    @ViewBuilder private var lastDictation: some View {
+        let heard = editor.lastDictation
+        if !heard.words.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Last dictation. Click a word that came out wrong:").font(.callout)
+                ScrollView {
+                    WrappingRow {
+                        ForEach(Array(heard.words.enumerated()), id: \.offset) { i, word in
+                            let isPicked = heard.picked?.contains(i) == true
+                            Button(word) { editor.click(i) }
+                                .buttonStyle(.plain)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(
+                                    isPicked ? Color.accentColor.opacity(0.4) : Color.secondary.opacity(0.15),
+                                    in: RoundedRectangle(cornerRadius: 5)
+                                )
+                                .accessibilityAddTraits(isPicked ? .isSelected : [])
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .frame(maxHeight: 76)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    /// Lines written by hand that don't fit the format, so they aren't silently ignored.
+    @ViewBuilder private var unusableLines: some View {
+        let lines = vocabulary.overview.unusable
+        if !lines.isEmpty {
+            DisclosureGroup(
+                lines.count == 1 ? "1 line in the file isn't used" : "\(lines.count) lines in the file aren't used"
+            ) {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 4) {
+                        ForEach(lines, id: \.number) { line in
+                            Text("Line \(line.number): “\(line.text)”. \(line.reason)")
+                        }
+                    }
+                    .font(.callout)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .frame(maxHeight: 80)
             }
         }
     }
@@ -115,6 +179,44 @@ struct VocabularyView: View {
             Spacer()
             Button("Open as a Text File…") { vocabulary.openFile() }
                 .buttonStyle(.link)
+        }
+    }
+}
+
+/// Lays views out like words in a paragraph.
+private struct WrappingRow: Layout {
+    private let spacing: CGFloat = 5
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? .infinity
+        let places = arrange(subviews, width: width)
+        let height = zip(places, subviews).map { $0.y + $1.sizeThatFits(.unspecified).height }.max() ?? 0
+        let used = zip(places, subviews).map { $0.x + $1.sizeThatFits(.unspecified).width }.max() ?? 0
+        return CGSize(width: min(used, width), height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (place, view) in zip(arrange(subviews, width: bounds.width), subviews) {
+            view.place(at: CGPoint(x: bounds.minX + place.x, y: bounds.minY + place.y), proposal: .unspecified)
+        }
+    }
+
+    private func arrange(_ subviews: Subviews, width: CGFloat) -> [CGPoint] {
+        var x: CGFloat = 0
+        var y: CGFloat = 0
+        var rowHeight: CGFloat = 0
+        return subviews.map { view in
+            let size = view.sizeThatFits(.unspecified)
+            if x > 0, x + size.width > width {
+                x = 0
+                y += rowHeight + spacing
+                rowHeight = 0
+            }
+            defer {
+                x += size.width + spacing
+                rowHeight = max(rowHeight, size.height)
+            }
+            return CGPoint(x: x, y: y)
         }
     }
 }

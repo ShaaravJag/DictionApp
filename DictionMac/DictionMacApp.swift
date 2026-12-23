@@ -149,8 +149,6 @@ private struct MenuContent: View {
 
         Divider()
 
-        Button("Fix a Word…") { controller.vocabulary.fixWord(lastDictation: controller.dictation.lastTranscript) }
-        Button("Fix a Name…") { controller.vocabulary.fixName(lastDictation: controller.dictation.lastTranscript) }
         Toggle(
             settings.useContactNames && controller.vocabulary.contactNameCount > 0
                 ? "Use Contact Names (\(controller.vocabulary.contactNameCount) names)"

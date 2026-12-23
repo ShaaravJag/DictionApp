@@ -215,4 +215,48 @@ private func entries(_ markdown: String) -> [VocabularyEntry] {
                 .init(.swaps, "going to", heard: ["gonna"]), .init(.swaps, "the", heard: ["teh"]),
             ])
     }
+
+    @Test func listsLinesThatCannotBeUsedAndWhy() {
+        let file =
+            "stray\n## Words\nSt. John\nShaarav\n| x\n## Replacements\ngonna = going to\n> note\n## Ideas\nlater\n"
+        let unusable = VocabularyOverview(markdown: file).unusable
+        #expect(unusable.map(\.number) == [1, 3, 5, 7, 10])
+        #expect(unusable.map(\.text) == ["stray", "St. John", "| x", "gonna = going to", "later"])
+        #expect(unusable[1].reason == "It can't contain a period or colon.")
+        #expect(VocabularyOverview(markdown: Vocabulary.template).unusable.isEmpty)
+    }
+}
+
+@Suite struct EverydayWordTests {
+    let everyday: (String) -> Bool = { ["for", "finish", "a", "rude"].contains($0.lowercased()) }
+
+    @Test func warnsWhenAnEverydayWordWouldAlwaysChange() async {
+        #expect(
+            await VocabularyEntry(.slang, "fuh", heard: ["For", "fuh huh"]).everydaySpellings(notIn: [], everyday) == [
+                "For"
+            ])
+        #expect(
+            await VocabularyEntry(.names, "Finnish", heard: ["finish"]).everydaySpellings(notIn: [], everyday) == [
+                "finish"
+            ])
+    }
+
+    @Test func doesNotWarnAboutPhrasesOrUnusualWords() async {
+        #expect(
+            await VocabularyEntry(.names, "Anirudh", heard: ["a rude", "Anirud"]).everydaySpellings(notIn: [], everyday)
+                == []
+        )
+    }
+
+    /// Always changing it is what a swap is for.
+    @Test func doesNotWarnAboutSwaps() async {
+        #expect(await VocabularyEntry(.swaps, "4", heard: ["for"]).everydaySpellings(notIn: [], everyday) == [])
+    }
+
+    @Test func doesNotWarnAgainAboutSpellingsAlreadyThere() async {
+        let there = [VocabularyEntry(.slang, "fuh", heard: ["for"])]
+        #expect(await VocabularyEntry(.slang, "fuhh", heard: ["For"]).everydaySpellings(notIn: there, everyday) == [])
+        #expect(
+            await VocabularyEntry(.names, "Ford", heard: ["for"]).everydaySpellings(notIn: there, everyday) == ["for"])
+    }
 }

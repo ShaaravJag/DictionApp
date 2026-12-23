@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import DictationCore
 import SwiftUI
 
@@ -11,9 +12,10 @@ final class VocabularyWindow: NSObject, NSWindowDelegate {
     /// The app you were in, to go back to when the window closes.
     private var previousApp: NSRunningApplication?
 
-    init(vocabulary: VocabularyController) {
+    init(vocabulary: VocabularyController, lastDictation: AnyPublisher<String?, Never>) {
         self.vocabulary = vocabulary
         editor = VocabularyEditor(vocabulary: vocabulary)
+        lastDictation.map { HeardWords($0 ?? "") }.assign(to: &editor.$lastDictation)
     }
 
     func show() {
@@ -72,6 +74,20 @@ final class VocabularyEditor: ObservableObject {
         var isProblem = false
     }
 
+    /// Asks before saving a spelling that would change an everyday word.
+    struct Warning {
+        var text: String
+        var change: VocabularyChange
+    }
+
+    enum Box { case text, heard }
+
+    /// Where the cursor should go. `count` tells two requests for the same box apart.
+    struct FocusRequest: Equatable {
+        var box: Box
+        var count = 0
+    }
+
     @Published var list = VocabularyList.names {
         didSet { if list != oldValue { clear() } }
     }
@@ -82,8 +98,10 @@ final class VocabularyEditor: ObservableObject {
     @Published private(set) var message: Message?
     /// The last change, while it can still be undone.
     @Published private(set) var lastChange: VocabularyFile.Saved?
-    /// Goes up when the cursor should go back to the first box.
-    @Published private(set) var focusRequests = 0
+    @Published private(set) var focusRequest = FocusRequest(box: .text)
+    @Published var warning: Warning?
+    /// The last dictation, to click the words that came out wrong.
+    @Published fileprivate(set) var lastDictation = HeardWords("")
 
     private let vocabulary: VocabularyController
 
@@ -100,6 +118,41 @@ final class VocabularyEditor: ObservableObject {
     func save() {
         let entry = VocabularyEntry(list, text, heardAs: heard)
         let change = editing.map { VocabularyChange.replace($0, with: entry) } ?? .add(entry)
+        if let problem = entry.problem {
+            message = Message(text: problem, isProblem: true)
+            return
+        }
+        Task {
+            let everyday = await entry.everydaySpellings(
+                notIn: vocabulary.overview.entries, ProperNouns.isCommonWord)
+            // Return pressed twice, or something else picked meanwhile: this save is out of date.
+            guard entry == VocabularyEntry(list, text, heardAs: heard) else { return }
+            if everyday.isEmpty {
+                save(entry, change)
+            } else {
+                let words = everyday.map { "“\($0)”" }.joined(separator: " and ")
+                let place = list == .slang ? " in Casual apps" : ""
+                warning = Warning(
+                    text: "Every \(words) you say\(place) will be written as “\(entry.text)”.", change: change)
+            }
+        }
+    }
+
+    func saveAnyway(_ warning: Warning) {
+        if case .add(let entry) = warning.change { save(entry, warning.change) }
+        if case .replace(_, let entry) = warning.change { save(entry, warning.change) }
+    }
+
+    /// Clicked a word in the last dictation: it goes in the box for what was heard.
+    func click(_ word: Int) {
+        lastDictation.click(word)
+        let known = list == .swaps ? [] : editing?.heard ?? []
+        heard = (known + [lastDictation.phrase]).filter { !$0.isEmpty }.joined(separator: ", ")
+        message = nil
+        focus(.text)
+    }
+
+    private func save(_ entry: VocabularyEntry, _ change: VocabularyChange) {
         make(
             change, done: "Saved “\(entry.text)”. It works from your next dictation.",
             nothingToDo: "“\(entry.text)” is already in the list.")
@@ -125,7 +178,7 @@ final class VocabularyEditor: ObservableObject {
         attempt {
             self.lastChange = nil
             try vocabulary.undo(lastChange)
-            clear()
+            if editing != nil { clear() }
             message = Message(text: "Undone.")
         }
     }
@@ -133,7 +186,8 @@ final class VocabularyEditor: ObservableObject {
     private func make(_ change: VocabularyChange, done: String, nothingToDo: String = "") {
         attempt {
             let saved = try vocabulary.apply(change)
-            clear()
+            // Deleting a row leaves a new word you're halfway through typing.
+            if case .remove = change, editing == nil {} else { clear() }
             if let saved { lastChange = saved }
             message = Message(text: saved == nil ? nothingToDo : done)
         }
@@ -144,7 +198,12 @@ final class VocabularyEditor: ObservableObject {
         text = ""
         heard = ""
         message = nil
-        focusRequests += 1
+        lastDictation.pickNone()
+        focus(list == .swaps ? .heard : .text)
+    }
+
+    private func focus(_ box: Box) {
+        focusRequest = FocusRequest(box: box, count: focusRequest.count + 1)
     }
 
     private func attempt(_ action: () throws -> Void) {

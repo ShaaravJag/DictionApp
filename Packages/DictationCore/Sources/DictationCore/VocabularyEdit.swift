@@ -11,10 +11,42 @@ public struct VocabularyEditError: LocalizedError, Equatable {
 
 /// Everything in the vocabulary file, for showing it as lists.
 public struct VocabularyOverview: Equatable, Sendable {
-    public var entries: [VocabularyEntry]
+    /// A line that's skipped because it doesn't fit the format.
+    public struct UnusableLine: Equatable, Sendable {
+        /// Counted from 1, as text editors do.
+        public let number: Int
+        public let text: String
+        public let reason: String
+    }
+
+    public let entries: [VocabularyEntry]
+    public let unusable: [UnusableLine]
 
     public init(markdown: String) {
-        entries = VocabularyLine.read(markdown).compactMap(\.entry)
+        let lines = VocabularyLine.read(markdown)
+        entries = lines.compactMap(\.entry)
+        unusable = lines.enumerated().compactMap { i, line in
+            guard case .unusable(let reason) = line.meaning else { return nil }
+            return UnusableLine(
+                number: i + 1, text: line.source.trimmingCharacters(in: .whitespaces), reason: reason)
+        }
+    }
+}
+
+extension VocabularyEntry {
+    /// New spellings that are everyday words by themselves, like "for": every one you say would change.
+    /// Swaps don't count, because always changing it is what a swap is for.
+    public func everydaySpellings(
+        notIn entries: [VocabularyEntry], _ isEverydayWord: (String) async -> Bool
+    ) async -> [String] {
+        guard list != .swaps else { return [] }
+        let known = entries.filter { $0.list == list }.flatMap(\.heard)
+        var result: [String] = []
+        for spelling in cleaned.heard
+        where !spelling.contains(" ") && !known.contains(where: spelling.isSameWord) {
+            if await isEverydayWord(spelling) { result.append(spelling) }
+        }
+        return result
     }
 }
 
