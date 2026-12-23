@@ -8,9 +8,10 @@ DictionApp is a private, on-device dictation app for one user on one Mac.
 |---|---|---|
 | baseline | Land the unmerged work, add a one-command check and project instructions, break up `AppController`, fix four lost-work bugs | none |
 | text-accuracy | Fix text-rule mistakes; measure words and names against recordings of the user's own voice | baseline |
-| interface | Settings window, vocabulary editor, dictation history | baseline |
+| vocabulary-editor | A window to add, change and remove names, slang and swaps without touching the file's format | baseline |
+| interface | Settings window, dictation history | baseline |
 
-Build order: baseline → text-accuracy → interface
+Build order: baseline → vocabulary-editor → text-accuracy → interface
 
 Each module gets its own spec here (`spec/SPEC-<module id>.md`), reviewed before it is planned or built.
 
