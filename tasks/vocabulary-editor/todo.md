@@ -18,7 +18,7 @@ Every task ends with a passing `scripts/check.sh` and its own commit.
 ### Checkpoint A
 - [x] Adding a name, slang word and swap works from start to finish
 
-- [ ] **Task 3: Change, delete and undo** (V3)
+- [x] **Task 3: Change, delete and undo** (V3)
   - Acceptance: an entry can be edited or deleted; Undo restores the last change, unless the file has changed since
   - Verify: tests for undo; then by hand in the window
   - Depends on: 2

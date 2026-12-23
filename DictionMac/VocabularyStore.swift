@@ -70,6 +70,11 @@ final class VocabularyStore {
         return saved
     }
 
+    func undo(_ saved: VocabularyFile.Saved) throws {
+        try file.undo(saved)
+        reload()
+    }
+
     private func createFileIfNeeded() {
         do {
             try file.createIfNeeded()

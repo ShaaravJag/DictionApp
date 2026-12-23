@@ -42,9 +42,13 @@ final class VocabularyController: ObservableObject {
         store.openInEditor()
     }
 
-    /// Saves a change to the vocabulary file. Returns false if there was nothing to change.
-    func apply(_ change: VocabularyChange) throws -> Bool {
-        try store.apply(change) != nil
+    /// Saves a change to the vocabulary file. Returns nil if there was nothing to change.
+    func apply(_ change: VocabularyChange) throws -> VocabularyFile.Saved? {
+        try store.apply(change)
+    }
+
+    func undo(_ saved: VocabularyFile.Saved) throws {
+        try store.undo(saved)
     }
 
     private func applyContactsSetting() {

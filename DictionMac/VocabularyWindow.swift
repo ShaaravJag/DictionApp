@@ -77,7 +77,11 @@ final class VocabularyEditor: ObservableObject {
     }
     @Published var text = ""
     @Published var heard = ""
+    /// The entry being changed, or nil when adding a new one.
+    @Published private(set) var editing: VocabularyEntry?
     @Published private(set) var message: Message?
+    /// The last change, while it can still be undone.
+    @Published private(set) var lastChange: VocabularyFile.Saved?
     /// Goes up when the cursor should go back to the first box.
     @Published private(set) var focusRequests = 0
 
@@ -90,21 +94,53 @@ final class VocabularyEditor: ObservableObject {
     /// The window was opened again.
     func startOver() {
         clear()
+        lastChange = nil
     }
 
     func save() {
         let entry = VocabularyEntry(list, text, heardAs: heard)
+        let change = editing.map { VocabularyChange.replace($0, with: entry) } ?? .add(entry)
+        make(
+            change, done: "Saved “\(entry.text)”. It works from your next dictation.",
+            nothingToDo: "“\(entry.text)” is already in the list.")
+    }
+
+    func edit(_ entry: VocabularyEntry) {
+        clear()
+        editing = entry
+        text = entry.text
+        heard = entry.heard.joined(separator: ", ")
+    }
+
+    func cancelEditing() {
+        clear()
+    }
+
+    func delete(_ entry: VocabularyEntry) {
+        make(.remove(entry), done: "Deleted “\(entry.list == .swaps ? entry.heard[0] : entry.text)”.")
+    }
+
+    func undo() {
+        guard let lastChange else { return }
         attempt {
-            let changed = try vocabulary.apply(.add(entry))
+            self.lastChange = nil
+            try vocabulary.undo(lastChange)
             clear()
-            message = Message(
-                text: changed
-                    ? "Saved “\(entry.text)”. It works from your next dictation."
-                    : "“\(entry.text)” is already in the list.")
+            message = Message(text: "Undone.")
+        }
+    }
+
+    private func make(_ change: VocabularyChange, done: String, nothingToDo: String = "") {
+        attempt {
+            let saved = try vocabulary.apply(change)
+            clear()
+            if let saved { lastChange = saved }
+            message = Message(text: saved == nil ? nothingToDo : done)
         }
     }
 
     private func clear() {
+        editing = nil
         text = ""
         heard = ""
         message = nil

@@ -45,7 +45,11 @@ struct VocabularyView: View {
                     "Also heard as (optional)", text: $editor.heard,
                     example: editor.list == .names ? "Sharav, Shah rav" : "fin a", field: .heard)
             }
-            Button("Add", action: editor.save)
+            if editor.editing != nil {
+                Button("Cancel", action: editor.cancelEditing)
+                    .keyboardShortcut(.cancelAction)
+            }
+            Button(editor.editing == nil ? "Add" : "Save", action: editor.save)
                 .keyboardShortcut(.defaultAction)
         }
     }
@@ -62,10 +66,19 @@ struct VocabularyView: View {
     }
 
     @ViewBuilder private var message: some View {
-        if let message = editor.message {
-            Label(message.text, systemImage: message.isProblem ? "exclamationmark.triangle.fill" : "checkmark.circle")
-                .foregroundStyle(message.isProblem ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
-                .fixedSize(horizontal: false, vertical: true)
+        if editor.message != nil || editor.lastChange != nil {
+            HStack(alignment: .firstTextBaseline) {
+                if let message = editor.message {
+                    Label(
+                        message.text,
+                        systemImage: message.isProblem ? "exclamationmark.triangle.fill" : "checkmark.circle"
+                    )
+                    .foregroundStyle(message.isProblem ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer()
+                if editor.lastChange != nil { Button("Undo Last Change", action: editor.undo) }
+            }
         }
     }
 
@@ -73,7 +86,19 @@ struct VocabularyView: View {
         let shown = vocabulary.overview.entries.filter { $0.list == editor.list }
         return List {
             ForEach(Array(shown.enumerated()), id: \.offset) { _, entry in
-                EntryText(entry: entry)
+                HStack {
+                    EntryText(entry: entry)
+                    Spacer()
+                    Button("Edit", systemImage: "pencil") { editor.edit(entry) }
+                        .help("Edit")
+                    Button("Delete", systemImage: "trash") { editor.delete(entry) }
+                        .help("Delete")
+                }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.borderless)
+                .contentShape(Rectangle())
+                .onTapGesture { editor.edit(entry) }
+                .listRowBackground(entry == editor.editing ? Color.accentColor.opacity(0.25) : nil)
             }
         }
         .listStyle(.bordered(alternatesRowBackgrounds: true))
