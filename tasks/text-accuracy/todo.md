@@ -38,7 +38,7 @@ Every task ends with a passing `scripts/check.sh` and its own commit. No existin
   - Verify: failing tests first; only command-word lines change in the phrase list
   - Depends on: 5
   - Files: `SpokenPunctuation.swift` and its tests, `ModelPhrasesTests.swift`
-- [ ] **Task 7: Small numbers** (A4)
+- [x] **Task 7: Small numbers** (A4)
   - Acceptance: fractions and "zero chance" stay words; "1 in 5" matches; other numbers still become digits
   - Verify: failing tests first; only those lines change in the phrase list
   - Depends on: 6

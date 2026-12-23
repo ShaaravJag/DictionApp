@@ -118,6 +118,46 @@ import Testing
     }
 }
 
+/// Small numbers that read better as words, or that need to match each other.
+@Suite struct SmallNumberTests {
+    @Test(arguments: [
+        ("Two-thirds of the class.", "Two-thirds of the class."),
+        ("about two thirds of it", "about two thirds of it"),
+        ("three quarters of an hour", "three quarters of an hour"),
+        ("three-quarters full", "three-quarters full"),
+        ("five eighths", "five eighths"),
+        ("one third of us", "one third of us"),
+        ("Zero chance.", "Zero chance."),
+        ("There's zero reason to go.", "There's zero reason to go."),
+        ("One in five people.", "1 in 5 people."),
+        ("About one in ten.", "About 1 in 10."),
+        ("Only one out of 20 passed.", "Only 1 out of 20 passed."),
+        ("a one in three chance", "a 1 in 3 chance"),
+    ])
+    func fractionsZeroAndPairs(input: String, expected: String) {
+        #expect(SpokenNumbers().apply(input) == expected)
+    }
+
+    @Test(arguments: [
+        ("I have three quarters in my pocket", "I have 3 quarters in my pocket"),
+        ("Two and a half hours.", "2 and a half hours."),
+        ("the two third graders", "the 2 third graders"),
+        ("zero degrees", "0 degrees"),
+        ("zero percent chance", "0% chance"),
+        ("from zero to sixty", "from 0 to 60"),
+        ("I bought one in 2026.", "I bought one in 2026."),
+        ("I bought one in twenty twenty.", "I bought one in 2020."),
+        ("There's one in five minutes.", "There's one in 5 minutes."),
+        ("One in two weeks works.", "One in 2 weeks works."),
+        ("the one in five", "the one in 5"),
+        ("One in the morning.", "One in the morning."),
+        ("Two of my friends came.", "2 of my friends came."),
+    ])
+    func otherNumbersAreUnchanged(input: String, expected: String) {
+        #expect(SpokenNumbers().apply(input) == expected)
+    }
+}
+
 /// The model writes "five thirty" as 5.30. It's a time only if the words around it say so.
 @Suite struct ClockTimeTests {
     let numbers = SpokenNumbers()

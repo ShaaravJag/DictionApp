@@ -15,23 +15,7 @@ import Testing
     func isCleanedUp(model: String, pasted: String) {
         #expect(formatter.format(model) == pasted)
     }
-
-    /// Still wrong today. Move a line to one of the other lists when it's fixed.
-    @Test(arguments: mistakes)
-    func isAKnownMistake(model: String, today: String, wanted: String) {
-        #expect(formatter.format(model) == today)
-        #expect(today != wanted)
-    }
 }
-
-private let mistakes: [(model: String, today: String, wanted: String)] = [
-    ("two-thirds of the class.", "2-thirds of the class.", "Two-thirds of the class."),
-    ("Two-thirds of the class.", "2-thirds of the class.", "Two-thirds of the class."),
-    ("Zero chance.", "0 chance.", "Zero chance."),
-    ("There's zero reason to go.", "There's 0 reason to go.", "There's zero reason to go."),
-    ("Three quarters of an hour.", "3 quarters of an hour.", "Three quarters of an hour."),
-    ("One in five people.", "One in 5 people.", "1 in 5 people."),
-]
 
 private let changed: [(model: String, pasted: String)] = [
     ("Um, so I think we should go.", "So I think we should go."),
@@ -98,6 +82,8 @@ private let changed: [(model: String, pasted: String)] = [
     ("Take the 5.30 train.", "Take the 5:30 train."),
     ("I was, uh, wondering if you're free.", "I was wondering if you're free."),
     ("Hm, let me think.", "Let me think."),
+    ("two-thirds of the class.", "Two-thirds of the class."),
+    ("One in five people.", "1 in 5 people."),
 ]
 
 private let unchanged = [
@@ -225,4 +211,8 @@ private let unchanged = [
     "You forgot the second comma.",
     "The rebate period ended.",
     "It's been a rough period.",
+    "Two-thirds of the class.",
+    "Zero chance.",
+    "There's zero reason to go.",
+    "Three quarters of an hour.",
 ]

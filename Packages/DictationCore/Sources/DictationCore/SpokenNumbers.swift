@@ -294,6 +294,8 @@ private struct Parser {
         if tokens[i].kind == .digits { return digitPhrase(at: i) }
         guard let c = cardinal(at: i) else { return nil }
 
+        if staysAWord(c, at: i) { return nil }
+
         // Times: "three a m", "three thirty p m", "at three thirty".
         if (1...12).contains(c.value), c.single != nil || c.words <= 2 {
             let mins = minutes(after: c.end)
@@ -348,7 +350,7 @@ private struct Parser {
         }
 
         // "one" is only a digit when it's clearly a number.
-        if c.single == "one", !extended, !previousIsNumber, !numberFollows(c.end) {
+        if c.single == "one", !extended, !previousIsNumber, !numberFollows(c.end), !isProportion(at: i) {
             return nil
         }
         return (text, end)
@@ -550,5 +552,55 @@ extension Parser {
             seen += 1
         }
         return false
+    }
+}
+
+// MARK: - Small numbers in ordinary sentences
+
+extension Parser {
+    private static let fractions: Set<String> = [
+        "thirds", "fourths", "fifths", "sixths", "sevenths", "eighths", "ninths", "tenths",
+    ]
+    /// Where "zero" just means "no".
+    private static let zeroOf: Set<String> = [
+        "chance", "chances", "reason", "reasons", "idea", "ideas", "doubt", "interest", "sense", "clue", "tolerance",
+        "effort", "problem", "problems", "issues", "need", "respect", "shame", "regrets", "complaints", "motivation",
+        "energy", "desire", "impact", "effect", "difference", "experience", "patience", "evidence", "help",
+    ]
+    /// "about one in five" is a proportion. "I bought one in 2026" isn't.
+    private static let beforeProportion: Set<String> = [
+        "about", "only", "just", "nearly", "almost", "roughly", "around", "approximately", "than", "a", "is", "maybe",
+    ]
+    private static let timeUnits: Set<String> = [
+        "second", "seconds", "minute", "minutes", "hour", "hours", "day", "days", "week", "weeks", "month", "months",
+        "year", "years",
+    ]
+
+    /// "two-thirds", "three quarters of an hour", "zero chance".
+    fileprivate func staysAWord(_ c: Cardinal, at i: Int) -> Bool {
+        guard c.single != nil, let k = joinedWord(after: i), let next = word(at: k) else { return false }
+        if c.single == "zero" { return Self.zeroOf.contains(next) }
+        // "three quarters" alone could be coins.
+        if next == "quarters" { return tokens[i + 1].text == "-" || word(at: k + 2) == "of" }
+        return Self.fractions.contains(next)
+    }
+
+    /// "one in five", "one out of ten": the "one" at `i` becomes a digit to match the other number.
+    fileprivate func isProportion(at i: Int) -> Bool {
+        let startsSentence = i < 2 || word(at: i - 2) == nil && tokens[i - 2].kind == .other
+        guard startsSentence || word(at: i - 2).map(Self.beforeProportion.contains) ?? false else { return false }
+
+        let other: Int
+        if word(at: i + 2) == "in" {
+            other = i + 4
+        } else if word(at: i + 2) == "out", word(at: i + 4) == "of" {
+            other = i + 6
+        } else {
+            return false
+        }
+        guard isNumber(at: other) else { return false }
+        let number = cardinal(at: other).map { ($0.value, $0.end) } ?? (Int(tokens[other].text) ?? 0, other + 1)
+        // Not "one in 2026" or "one in two weeks".
+        return (2...1000).contains(number.0) && !(word(at: number.1 + 1).map(Self.timeUnits.contains) ?? false)
     }
 }
