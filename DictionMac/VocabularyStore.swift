@@ -17,6 +17,7 @@ final class VocabularyStore {
     private(set) var vocabulary = Vocabulary()
 
     private let logger = Logger(subsystem: "com.dictionapp.mac", category: "vocabulary")
+    private let file = VocabularyFile(url: VocabularyStore.fileURL)
     private var lastContents: String?
     private var folderWatcher: DispatchSourceFileSystemObject?
     private var fileWatcher: DispatchSourceFileSystemObject?
@@ -42,47 +43,35 @@ final class VocabularyStore {
 
     /// Saves "it wrote `heard`, I meant `meant`" under Words and applies it right away.
     func addCorrection(heard: String, meant: String) throws {
-        let url = Self.fileURL
-        let contents = try contentsForEditing()
-        let updated = Vocabulary.addingCorrection(heard: heard, meant: meant, to: contents)
-        guard updated != contents else { return }
-        try updated.write(to: url, atomically: true, encoding: .utf8)
+        try file.edit { Vocabulary.addingCorrection(heard: heard, meant: meant, to: $0) }
         logger.info("Saved a name correction")
         reload()
     }
 
     /// Saves "always write `written` instead of `heard`" under Replacements and applies it right away.
     func addReplacement(heard: String, written: String) throws {
-        let url = Self.fileURL
-        let contents = try contentsForEditing()
-        let updated = Vocabulary.addingReplacement(heard: heard, written: written, to: contents)
-        guard updated != contents else { return }
-        try updated.write(to: url, atomically: true, encoding: .utf8)
+        try file.edit { Vocabulary.addingReplacement(heard: heard, written: written, to: $0) }
         logger.info("Saved a word fix")
         reload()
     }
 
-    /// Throws if the file can't be read, so a fix is never saved over something we couldn't see.
-    private func contentsForEditing() throws -> String {
-        createFileIfNeeded()
-        return try String(contentsOf: Self.fileURL, encoding: .utf8)
-    }
-
     private func createFileIfNeeded() {
-        let url = Self.fileURL
-        guard !FileManager.default.fileExists(atPath: url.path) else { return }
         do {
-            try FileManager.default.createDirectory(
-                at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try Vocabulary.template.write(to: url, atomically: true, encoding: .utf8)
-            logger.info("Created vocabulary file")
+            try file.createIfNeeded()
         } catch {
             logger.error("Couldn't create vocabulary file: \(error.localizedDescription, privacy: .public)")
         }
     }
 
     private func reload() {
-        let contents = (try? String(contentsOf: Self.fileURL, encoding: .utf8)) ?? ""
+        let contents: String
+        do {
+            contents = try file.read()
+        } catch {
+            // Keep using the words we have.
+            logger.error("Couldn't read vocabulary file: \(error.localizedDescription, privacy: .public)")
+            return
+        }
         guard contents != lastContents else { return }
         lastContents = contents
         vocabulary = Vocabulary.parse(markdown: contents)
