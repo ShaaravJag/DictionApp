@@ -2,7 +2,7 @@
 
 Source spec: [SPEC-vocabulary-editor.md](../../spec/SPEC-vocabulary-editor.md) · Tasks: [todo.md](todo.md)
 
-It has its own folder because `tasks/todo.md` still has the baseline's manual checks open.
+Finished 2026-12-23. It has its own folder because `tasks/todo.md` still had the baseline's manual checks open.
 
 ## Overview
 

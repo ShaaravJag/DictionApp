@@ -141,9 +141,9 @@ static func droppingFinalPeriod(_ text: String) -> String
 | 7 | Met by tests, and on the Mac with an extra F19 → F20 remap |
 | 8 | Met by tests |
 | 9 | Met |
-| 10 | Real-model tests pass: 0 of 90 everyday sentences damaged, 9 of 22 misheard names fixed. Manual checks are waiting for the install |
+| 10 | Real-model tests pass: 0 of 90 everyday sentences damaged, 9 of 22 misheard names fixed. The user confirmed the main manual checks on 2026-12-23; the rest are listed in `tasks/todo.md` |
 
-Not tried on real hardware yet: a headset connected mid-meeting, and computer audio through a headset with its own microphone.
+The user connected AirPods partway through a meeting on 2026-12-23, and it worked.
 
 ## Out of Scope (Deferred)
 

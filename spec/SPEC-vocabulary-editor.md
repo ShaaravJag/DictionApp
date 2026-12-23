@@ -56,7 +56,7 @@ Everything in `SPEC-baseline.md` applies. Also:
 | 1. The rest of the file is unchanged | Passed: unit tests, all three lists |
 | 2. Format-breaking text | Passed: 33 awkward texts in 4 files, saved exactly or refused |
 | 3. Adding takes typing and Return | Passed: tested in the real window with a temporary file |
-| 4. By hand in the installed app | To do after installing |
+| 4. By hand in the installed app | Passed: the user fixed a misheard word, and dictated a name into the window |
 
 A code review then found six problems, all fixed: text replacement, clicked words that were never found, one spelling saved for two names, a dictation that could be lost, typed spellings erased by a click, and a half-typed word cleared by minimizing.
 

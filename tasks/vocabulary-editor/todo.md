@@ -37,7 +37,7 @@ Every task ends with a passing `scripts/check.sh` and its own commit.
 ### Checkpoint B
 - [x] All requirements work with a temporary vocabulary file
 
-- [ ] **Task 6: Final check** (all)
+- [x] **Task 6: Final check** (all)
   - Acceptance: the four success criteria are met and recorded; the README is current
   - Verify: code review; copy the real vocabulary file; **ask to install**; the user adds one real word
   - Depends on: 3, 4, 5

@@ -85,7 +85,7 @@ Every task ends with a passing `scripts/check.sh` (from Task 3 on) and its own c
   - Files: `DictationController.swift`, `AppController.swift`, `OverlayController.swift`, `DictionMacApp.swift`
 
 ### Checkpoint C
-- [ ] The app behaves as it did at Checkpoint B, and success criterion 9 is met
+- [x] The app behaves as it did at Checkpoint B, and success criterion 9 is met
 
 ## Phase 4: Never drop a dictation
 
@@ -109,10 +109,11 @@ Every task ends with a passing `scripts/check.sh` (from Task 3 on) and its own c
   - Files: `spec/SPEC-baseline.md`, `README.md`
 
 ### Manual checks (user, after installing)
-- [ ] The 🎤 button dictates, and fn + 🎤 (F5) still acts as F5
-- [ ] Hold to talk, double-tap, and Esc
+- [x] The 🎤 button dictates while held
+- [ ] fn + 🎤 (F5) still acts as F5
+- [ ] Double-tap for hands-free, and Esc to cancel
 - [ ] Two quick dictations in a row land in order
 - [ ] Copied text is still on the clipboard after dictating
-- [ ] A short meeting saves a transcript
-- [ ] Connecting AirPods (or another headset) during a meeting keeps both sides in the transcript
+- [x] A short meeting saves a transcript
+- [x] Connecting AirPods (or another headset) during a meeting keeps both sides in the transcript
 - [ ] Other key remaps survive quitting DictionApp
