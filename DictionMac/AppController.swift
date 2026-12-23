@@ -15,7 +15,7 @@ final class AppController: ObservableObject {
     let meetings: MeetingController
     let dictation: DictationController
     private lazy var vocabularyWindow = VocabularyWindow(
-        vocabulary: vocabulary, lastDictation: dictation.$lastTranscript.eraseToAnyPublisher())
+        vocabulary: vocabulary, lastDictation: dictation.$lastHeard.eraseToAnyPublisher())
 
     private let hotkey = HotkeyMonitor()
     private var forwarding: Set<AnyCancellable> = []

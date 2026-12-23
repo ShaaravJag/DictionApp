@@ -101,7 +101,7 @@ struct VocabularyView: View {
         let heard = editor.lastDictation
         if !heard.words.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Last dictation. Click a word that came out wrong:").font(.callout)
+                Text("What it heard last time. Click a word it got wrong:").font(.callout)
                 ScrollView {
                     WrappingRow {
                         ForEach(Array(heard.words.enumerated()), id: \.offset) { i, word in

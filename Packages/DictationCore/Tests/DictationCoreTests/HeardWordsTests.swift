@@ -48,4 +48,51 @@ import Testing
         #expect(heard.words.count == 200)
         #expect(heard.words.last == "500")
     }
+
+    /// The point of clicking: a swap for what was picked must change that dictation next time.
+    @Test(arguments: [
+        "We're goin' home, 'cause it's late.", "I want four you.", "Meet at three thirty p m.",
+        "“Ask Sharav,” (he said)…",
+        "Well, um, fin, a head — out!", "rock-n-roll at 3.30: $5 'hello there'",
+    ])
+    func whateverYouPickIsFoundNextTime(raw: String) {
+        let count = HeardWords(raw).words.count
+        for first in 0..<count {
+            var heard = HeardWords(raw)
+            for i in first..<count {
+                heard.click(i)
+                let fixed = VocabularyReplacer([.init(from: heard.phrase, to: "ZZZ")]).apply(raw)
+                #expect(fixed.contains("ZZZ"), "\(heard.phrase)")
+            }
+        }
+    }
+
+    @Test func aPhraseDoesNotCrossPunctuation() {
+        var heard = HeardWords("fin, a head")
+        heard.click(0)
+        heard.click(1)
+        #expect(heard.phrase == "a")
+        heard.click(2)
+        #expect(heard.phrase == "a head")
+    }
+
+    @Test func clickingKeepsWhatYouTyped() {
+        var heard = HeardWords("I'm fin a head out")
+        var box = heard.click(1, in: "typed, by hand", of: .slang)
+        #expect(box == "typed, by hand, fin")
+        box = heard.click(2, in: box, of: .slang)
+        #expect(box == "typed, by hand, fin a")
+        box = heard.click(4, in: box, of: .slang)
+        #expect(box == "typed, by hand, out")
+        box = heard.click(4, in: box, of: .slang)
+        #expect(box == "typed, by hand")
+        #expect(heard.click(0, in: "", of: .names) == "I'm")
+    }
+
+    /// A swap is for one thing, so the picked words are the whole box.
+    @Test func clickingFillsTheBoxOfASwap() {
+        var heard = HeardWords("I'm fin a head out")
+        #expect(heard.click(1, in: "typed", of: .swaps) == "fin")
+        #expect(heard.click(2, in: "fin", of: .swaps) == "fin a")
+    }
 }

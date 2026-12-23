@@ -49,7 +49,7 @@ Click DictionApp in the menu bar, then **Words & Names…**. Type a word, press 
 - **Slang** is used only in apps set to Casual.
 - **Swaps** always write one thing instead of another ("teh" → "the").
 
-Click a word in your last dictation to fill in what was misheard. Click an entry to change it. Nothing you type can break the file: each change is read back first, and saved only if it says exactly what you meant.
+The window shows what it heard last time: click a word it got wrong to fill it in. Click an entry to change it. Nothing you type can break the file: each change is read back first, and saved only if it says exactly what you meant.
 
 It's all kept in `~/Library/Application Support/DictionApp/Vocabulary.md`, which you can still edit by hand (**Open as a Text File…** in the window). It reloads as soon as you save.
 

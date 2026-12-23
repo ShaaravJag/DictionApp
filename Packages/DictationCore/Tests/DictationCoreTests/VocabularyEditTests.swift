@@ -144,6 +144,37 @@ private func entries(_ markdown: String) -> [VocabularyEntry] {
         }
     }
 
+    /// Only one of them could ever work.
+    @Test func aSpellingBelongsToOneEntry() throws {
+        let file = "## Words\nVihaan | Viven\nTejas\n## Slang\nfuh | for\n## Replacements\nrn -> right now\n"
+        let taken: [VocabularyChange] = [
+            .add(.init(.names, "Vivaan", heard: ["viven"])), .add(.init(.names, "Tejas", heard: ["Tehas", "Viven"])),
+            .replace(.init(.names, "Tejas"), with: .init(.names, "Tejas", heard: ["Viven"])),
+            .add(.init(.swaps, "4", heard: ["for"])), .add(.init(.slang, "rnn", heard: ["RN"])),
+            .add(.init(.swaps, "Vivian", heard: ["Viven"])),
+        ]
+        for change in taken {
+            #expect(throws: VocabularyEditError.self, "\(change)") { try change.applied(to: file) }
+        }
+        #expect {
+            try taken[0].applied(to: file)
+        } throws: {
+            $0.localizedDescription == "“viven” already becomes “Vihaan”. Change that entry first."
+        }
+    }
+
+    @Test func entriesThatAlreadyShareASpellingCanStillBeChanged() throws {
+        let file = "## Words\nVihaan | Viven\nVivaan | Viven\n"
+        let shared = VocabularyEntry(.names, "Vivaan", heard: ["Viven"])
+        #expect(
+            try VocabularyChange.replace(shared, with: .init(.names, "Vivaan", heard: ["Viven", "Vivan"])).applied(
+                to: file)
+                == "## Words\nVihaan | Viven\nVivaan | Viven, Vivan\n")
+        #expect(
+            try VocabularyChange.replace(shared, with: .init(.names, "Vivaan")).applied(to: file)
+                == "## Words\nVihaan | Viven\nVivaan\n")
+    }
+
     @Test func anEntryThatIsGoneIsNotChanged() {
         let gone = VocabularyEntry(.names, "Someone")
         #expect(throws: VocabularyEditError.self) { try VocabularyChange.remove(gone).applied(to: handEdited) }

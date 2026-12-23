@@ -24,7 +24,7 @@ final class VocabularyWindow: NSObject, NSWindowDelegate {
 
         let window = self.window ?? makeWindow()
         self.window = window
-        if !window.isVisible { editor.startOver() }
+        if !window.isVisible, !window.isMiniaturized { editor.startOver() }
         // Plain activate() is only a request, and macOS turns it down for a menu bar app:
         // the window opened behind other apps, without the keyboard.
         NSApp.activate(ignoringOtherApps: true)
@@ -32,7 +32,7 @@ final class VocabularyWindow: NSObject, NSWindowDelegate {
     }
 
     private func makeWindow() -> NSWindow {
-        let window = ClosableWindow(
+        let window = VocabularyNSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 500, height: 560),
             styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
         window.title = "Words & Names"
@@ -54,8 +54,15 @@ final class VocabularyWindow: NSObject, NSWindowDelegate {
     }
 }
 
-/// A menu bar app gets ⌘C, ⌘V and the rest from SwiftUI, but not ⌘W.
-private final class ClosableWindow: NSWindow {
+private final class VocabularyNSWindow: NSWindow {
+    /// Turns off macOS text replacement in the text boxes: it made "omw" into "On my way!".
+    override func makeFirstResponder(_ responder: NSResponder?) -> Bool {
+        let changed = super.makeFirstResponder(responder)
+        (firstResponder as? NSTextView)?.isAutomaticTextReplacementEnabled = false
+        return changed
+    }
+
+    /// A menu bar app gets ⌘C, ⌘V and the rest from SwiftUI, but not ⌘W.
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         if super.performKeyEquivalent(with: event) { return true }
         guard event.modifierFlags.intersection([.command, .shift, .option, .control]) == .command,
@@ -145,16 +152,17 @@ final class VocabularyEditor: ObservableObject {
 
     /// Clicked a word in the last dictation: it goes in the box for what was heard.
     func click(_ word: Int) {
-        lastDictation.click(word)
-        let known = list == .swaps ? [] : editing?.heard ?? []
-        heard = (known + [lastDictation.phrase]).filter { !$0.isEmpty }.joined(separator: ", ")
+        heard = lastDictation.click(word, in: heard, of: list)
         message = nil
         focus(.text)
     }
 
     private func save(_ entry: VocabularyEntry, _ change: VocabularyChange) {
         make(
-            change, done: "Saved “\(entry.text)”. It works from your next dictation.",
+            change,
+            done: list == .slang
+                ? "Saved “\(entry.text)”. It works from your next dictation in a Casual app."
+                : "Saved “\(entry.text)”. It works from your next dictation.",
             nothingToDo: "“\(entry.text)” is already in the list.")
     }
 

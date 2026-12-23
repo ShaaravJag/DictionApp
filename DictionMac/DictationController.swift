@@ -21,6 +21,8 @@ final class DictationController: ObservableObject {
 
     /// Transcribed text, before it's fitted to what's around the cursor.
     struct Output {
+        /// What the speech model wrote, before swaps and formatting.
+        let heard: String
         let text: String
         let endsWithSpokenPunctuation: Bool
         let clip: Clip
@@ -29,6 +31,8 @@ final class DictationController: ObservableObject {
     /// What the floating pill and the menu show.
     @Published private(set) var display = DictationStatus.Display.idle
     @Published private(set) var lastTranscript: String?
+    /// What the speech model wrote for the last dictation, for fixing words it got wrong.
+    @Published private(set) var lastHeard: String?
     @Published private(set) var lastTiming: String?
     let meter = LevelMeter()
 
@@ -216,7 +220,7 @@ final class DictationController: ObservableObject {
                 let formatted = clip.formatter.formatDetailed(clip.replacer.apply(raw))
                 let text = clip.style.apply(formatted.text, keepFinalPunctuation: formatted.endsWithSpokenPunctuation)
                 let output = Output(
-                    text: text, endsWithSpokenPunctuation: formatted.endsWithSpokenPunctuation, clip: clip)
+                    heard: raw, text: text, endsWithSpokenPunctuation: formatted.endsWithSpokenPunctuation, clip: clip)
                 self?.send(.transcribed(id, output))
             } catch {
                 self?.logger.error("Transcription failed: \(error.localizedDescription, privacy: .public)")
@@ -240,9 +244,11 @@ final class DictationController: ObservableObject {
     private func paste(_ output: Output) {
         var text = output.text
         if output.clip.isForVocabulary {
-            // "Shaarav." is a name, and the last dictation stays the one you're fixing.
+            // "Shaarav." is a name. `lastHeard` stays the dictation you're fixing.
             text = WritingStyle.droppingFinalPeriod(text)
-            if !text.isEmpty { inserter.insert(text) }
+            guard !text.isEmpty else { return }
+            lastTranscript = text
+            inserter.insert(text)
             return
         }
         var snapshot = FocusedTextReader.read()
@@ -269,6 +275,7 @@ final class DictationController: ObservableObject {
 
         guard !text.isEmpty else { return }
         lastTranscript = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        lastHeard = output.heard
         inserter.insert(text, into: snapshot)
     }
 

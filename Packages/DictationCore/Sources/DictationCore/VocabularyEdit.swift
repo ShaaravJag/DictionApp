@@ -122,8 +122,20 @@ public enum VocabularyChange: Equatable, Sendable {
         /// What the file must say afterwards, by line, so it can be checked.
         var expected = lines.map(\.entry)
 
+        /// Each spelling can only become one thing, so a second entry for it would never work.
+        func checkSpellings(of entry: VocabularyEntry, replacing i: Int? = nil) throws {
+            let already = i.flatMap { expected[$0]?.heard } ?? []
+            for spelling in entry.heard where !already.contains(where: spelling.isSameWord) {
+                for (j, other) in expected.enumerated() where j != i {
+                    guard let other, other.heard.contains(where: spelling.isSameWord) else { continue }
+                    throw VocabularyEditError(
+                        "“\(spelling)” already becomes “\(other.text)”. Change that entry first.")
+                }
+            }
+        }
         func rewrite(_ i: Int, as entry: VocabularyEntry) throws {
             if let problem = entry.problem { throw VocabularyEditError(problem) }
+            try checkSpellings(of: entry, replacing: i)
             lines[i].source = lines[i].mark + entry.line
             expected[i] = entry
         }
@@ -143,6 +155,7 @@ public enum VocabularyChange: Equatable, Sendable {
                 if merged == old { return markdown }
                 try rewrite(i, as: merged)
             } else {
+                try checkSpellings(of: new)
                 Self.insert(new, into: &lines, expected: &expected)
             }
 
