@@ -483,7 +483,8 @@ extension Parser {
     /// "5.30 miles", "3.30 GPA".
     private static let unitWords: Set<String> = [
         "second", "seconds", "minute", "minutes", "hour", "hours", "mile", "miles", "km", "kilometer", "kilometers",
-        "meter", "meters", "feet", "foot", "inch", "inches", "cm", "mm", "pound", "pounds", "lbs", "kg", "kilos",
+        "meter", "meters", "yard", "yards", "feet", "foot", "inch", "inches", "cm", "mm", "pound", "pounds", "lbs",
+        "kg", "kilos",
         "gram", "grams", "ounce", "ounces", "liter", "liters", "gallon", "gallons", "cup", "cups", "acre", "acres",
         "degree", "degrees", "percent", "per", "point", "points", "star", "stars", "times", "x", "gb", "gigs", "mb",
         "thousand", "million", "billion", "trillion", "dollar", "dollars", "bucks", "cents", "euros",
@@ -491,9 +492,15 @@ extension Parser {
     /// "the rate is 3.30".
     private static let measurements: Set<String> = [
         "gpa", "ph", "pi", "rate", "rates", "rated", "ratio", "average", "averages", "averaged", "averaging", "mean",
-        "score", "scores", "scored", "grade", "answer", "total", "value", "price", "prices", "cost", "costs", "version",
-        "chapter", "section", "verse", "figure", "exercise", "equals", "plus", "minus", "rose", "fell",
+        "score", "scores", "scored", "grade", "answer", "total", "value", "price", "prices", "cost", "costs", "gas",
+        "magnitude", "version", "add", "subtract", "equals", "plus", "minus", "rose", "fell",
         "grew", "increased", "decreased", "dropped", "improved", "weighs", "weighed", "measures", "measured",
+    ]
+
+    /// "problem 5.30", but "there's a problem at 5.30".
+    private static let numberedThings: Set<String> = [
+        "chapter", "section", "verse", "figure", "exercise", "problem", "question", "part", "lesson", "unit", "page",
+        "step", "release", "build", "ios", "macos", "python",
     ]
 
     fileprivate func isBareClockTime(at i: Int) -> Bool {
@@ -523,7 +530,8 @@ extension Parser {
             return true
         }
         guard let after = word(at: i + 2) else { return false }
-        if after == "already" || Self.days.contains(after) { return true }
+        // Not "today" or "yesterday": "update to 3.12 today".
+        if after == "already" || Self.days.subtracting(["today", "yesterday"]).contains(after) { return true }
         // "4.15 on Friday", "9.45 in the morning"
         guard after == "on" || after == "in" else { return false }
         return [word(at: i + 4), word(at: i + 6)].contains { $0.map(Self.days.contains) ?? false }
@@ -538,11 +546,14 @@ extension Parser {
         {
             return true
         }
-        // "went up from 2.15", but not "wake me up at 5.30".
-        if let before = word(at: i - 2), ["from", "to", "by"].contains(before), let verb = word(at: i - 4),
-            ["up", "down", "went"].contains(verb)
-        {
-            return true
+        // "3.30 a gallon"
+        if word(at: i + 2) == "a", let per = word(at: i + 4), Self.unitWords.contains(per) { return true }
+        if let before = word(at: i - 2) {
+            if Self.numberedThings.contains(before) { return true }
+            // "up from 2.15", "went up by 2.15", but not "wake me up at 5.30" or "sign up by 5.15".
+            let earlier = [word(at: i - 4), word(at: i - 6)]
+            if before == "from" || before == "to", ["up", "down", "went"].contains(earlier[0]) { return true }
+            if before == "by", earlier.contains("went") { return true }
         }
         // Up to four words back, in the same sentence.
         var seen = 0

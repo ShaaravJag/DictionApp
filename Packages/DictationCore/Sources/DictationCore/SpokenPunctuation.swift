@@ -50,6 +50,8 @@ public struct SpokenPunctuation: Sendable {
     struct LiteralPhrase {
         let descriptions: Set<String>
         var after: Set<String> = SpokenPunctuation.determiners
+        /// It's the command after all if one of these comes next: "I'm the first comma she's the second".
+        var unlessBefore: Set<String> = []
     }
 
     static let determiners: Set<String> = [
@@ -83,9 +85,13 @@ public struct SpokenPunctuation: Sendable {
     ]
 
     private static let commaPhrases = [
+        LiteralPhrase(descriptions: ["oxford", "serial", "missing", "extra", "single", "trailing"]),
         LiteralPhrase(
-            descriptions: ordinals.union(["oxford", "serial", "missing", "extra", "single", "last", "next", "trailing"])
-        )
+            descriptions: ordinals.union(["last", "next"]),
+            unlessBefore: [
+                "i", "you", "he", "she", "it", "we", "they", "there", "this", "my", "your", "the", "and", "but", "so",
+                "or", "then", "which", "who",
+            ]),
     ]
 
     static let commands: [Command] = [
@@ -254,10 +260,14 @@ public struct SpokenPunctuation: Sendable {
         if let description = previous.first {
             if command.literalAfter.contains(description) { return true }
             // "a really difficult period"
-            let start = previous.dropFirst().first { !["really", "very", "pretty", "super", "so"].contains($0) }
-            if let start,
+            let rest = previous.dropFirst().drop { ["really", "very", "pretty", "super", "so"].contains($0) }
+            // "He came in second period" is a result, not a school period.
+            let isResult =
+                rest.first == "in" && ["came", "come", "finished", "placed"].contains(rest.dropFirst().first)
+            if let start = rest.first, !isResult,
                 command.literalPhrases.contains(where: {
                     $0.descriptions.contains(description) && $0.after.contains(start)
+                        && !(next.first.map($0.unlessBefore.contains) ?? false)
                 })
             {
                 return true

@@ -66,6 +66,8 @@ import Testing
         ("I think, uh, we should go.", "I think, we should go."),
         ("After that, um, we left.", "After that, we left."),
         ("Come on, uh, let's go.", "Come on, let's go."),
+        ("She was, um. I don't know.", "She was, I don't know."),
+        ("I was, um... thinking.", "I was thinking."),
         ("The thing is, um, we can't.", "The thing is, we can't."),
     ])
     func commasAroundFillers(model: String, expected: String) {

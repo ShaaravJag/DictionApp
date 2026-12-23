@@ -95,7 +95,7 @@ public struct TextFormatter: Sendable {
 
     static func stripFillers(_ text: String) -> String {
         var result = text.replacingOccurrences(
-            of: "(?i)\\b(\(unpausedWords)),\\s*\(filler)[,.…]*\\s*", with: "$1 ", options: .regularExpression)
+            of: "(?i)\\b(\(unpausedWords)),\\s*\(filler)(?:,|\\.{3}|…)?\\s+", with: "$1 ", options: .regularExpression)
         // A filler plus any comma/ellipsis right after it, e.g. "Um, so" -> "so".
         result = result.replacingOccurrences(
             of: "(?i)\(filler)[,.…]*\\s*", with: "", options: .regularExpression)
