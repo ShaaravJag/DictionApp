@@ -6,6 +6,7 @@ import Foundation
 ///     twenty five / a hundred  -> 25 / 100
 ///     three a m / 3 p.m.       -> 3am / 3pm
 ///     three thirty p m         -> 3:30pm     (and "at three thirty" -> "at 3:30")
+///     at 5.30                  -> at 5:30    (how the model writes "five thirty")
 ///     five dollars and fifty cents / five fifty dollars -> $5.50
 ///     ten percent              -> 10%
 ///     three point one four     -> 3.14
@@ -355,6 +356,7 @@ private struct Parser {
         if let mer = meridiem(after: i + 1), let time = Self.clockTime(digits) {
             return (time + mer.text + sentencePeriod(dotted: mer.dotted, end: mer.end), mer.end)
         }
+        if isBareClockTime(at: i), let time = Self.clockTime(digits) { return (time, i + 1) }
         return moneyOrPercent(number: digits, after: i + 1, allowCents: !digits.contains("."))
     }
 
@@ -414,7 +416,7 @@ private struct Parser {
     }
 
     /// "3", "3:30", or "3.30" (how the model sometimes writes it) as a 12-hour clock time.
-    /// Only called when am/pm follows.
+    /// Only called when am/pm follows, or the words around it say it's a time.
     static func clockTime(_ digits: String) -> String? {
         let parts = digits.split(whereSeparator: { $0 == ":" || $0 == "." })
         guard let hour = Int(parts[0]), (1...12).contains(hour) else { return nil }
@@ -459,5 +461,90 @@ private struct Parser {
             i += 1
         }
         return out
+    }
+}
+
+// MARK: - Clock times without a.m. or p.m.
+
+/// The model writes both "five thirty" and "five point three zero" as 5.30, so the words around
+/// it decide. When they don't say, it stays as the model wrote it.
+extension Parser {
+    /// "Tuesday 4.15", "4.15 tomorrow".
+    private static let days: Set<String> = [
+        "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday", "today", "tomorrow", "tonight",
+        "yesterday", "morning", "afternoon", "evening",
+    ]
+    /// "5.30 miles", "3.30 GPA".
+    private static let unitWords: Set<String> = [
+        "second", "seconds", "minute", "minutes", "hour", "hours", "mile", "miles", "km", "kilometer", "kilometers",
+        "meter", "meters", "feet", "foot", "inch", "inches", "cm", "mm", "pound", "pounds", "lbs", "kg", "kilos",
+        "gram", "grams", "ounce", "ounces", "liter", "liters", "gallon", "gallons", "cup", "cups", "acre", "acres",
+        "degree", "degrees", "percent", "per", "point", "points", "star", "stars", "times", "x", "gb", "gigs", "mb",
+        "thousand", "million", "billion", "trillion", "dollar", "dollars", "bucks", "cents", "euros",
+    ]
+    /// "the rate is 3.30".
+    private static let measurements: Set<String> = [
+        "gpa", "ph", "pi", "rate", "rates", "rated", "ratio", "average", "averages", "averaged", "averaging", "mean",
+        "score", "scores", "scored", "grade", "answer", "total", "value", "price", "prices", "cost", "costs", "version",
+        "chapter", "section", "verse", "figure", "exercise", "equals", "plus", "minus", "rose", "fell",
+        "grew", "increased", "decreased", "dropped", "improved", "weighs", "weighed", "measures", "measured",
+    ]
+
+    fileprivate func isBareClockTime(at i: Int) -> Bool {
+        // "from 4.15 to 5.30": either end can show that both are times, or that neither is.
+        let range = [i] + [rangePartner(of: i, step: 2), rangePartner(of: i, step: -2)].compactMap { $0 }
+        return range.allSatisfy { !isMeasured(at: $0) } && range.contains(where: hasTimeClue)
+    }
+
+    private func couldBeClockTime(at i: Int) -> Bool {
+        i >= 0 && i < tokens.count && tokens[i].kind == .digits && tokens[i].text.contains(".")
+            && Self.clockTime(tokens[i].text) != nil
+    }
+
+    /// The other time in "4.15 to 5.30", looking forward (`step` 2) or back (-2).
+    private func rangePartner(of i: Int, step: Int) -> Int? {
+        guard let joiner = word(at: i + step), ["to", "and", "or", "through", "until", "till"].contains(joiner),
+            couldBeClockTime(at: i + 2 * step)
+        else { return nil }
+        return i + 2 * step
+    }
+
+    private func hasTimeClue(at i: Int) -> Bool {
+        guard couldBeClockTime(at: i) else { return false }
+        // Nobody says the zero in "five point three zero", so 5.30 was "five thirty".
+        if tokens[i].text.hasSuffix(".30") { return true }
+        if let before = word(at: i - 2), Self.timePrepositions.contains(before) || Self.days.contains(before) {
+            return true
+        }
+        guard let after = word(at: i + 2) else { return false }
+        if after == "already" || Self.days.contains(after) { return true }
+        // "4.15 on Friday", "9.45 in the morning"
+        guard after == "on" || after == "in" else { return false }
+        return [word(at: i + 4), word(at: i + 6)].contains { $0.map(Self.days.contains) ?? false }
+    }
+
+    /// A unit right after it, a currency sign before it, or a measuring word just before it.
+    private func isMeasured(at i: Int) -> Bool {
+        if i > 0, ["$", "€", "£", "#"].contains(tokens[i - 1].text) { return true }
+        if i + 1 < tokens.count, tokens[i + 1].text == "%" { return true }
+        if let after = joinedWord(after: i).flatMap({ word(at: $0) }),
+            Self.unitWords.contains(after) || Self.measurements.contains(after)
+        {
+            return true
+        }
+        // "went up from 2.15", but not "wake me up at 5.30".
+        if let before = word(at: i - 2), ["from", "to", "by"].contains(before), let verb = word(at: i - 4),
+            ["up", "down", "went"].contains(verb)
+        {
+            return true
+        }
+        // Up to four words back, in the same sentence.
+        var seen = 0
+        for token in tokens[..<i].reversed() where token.kind != .space {
+            if [".", "?", "!", "\n"].contains(token.text) || seen == 4 { break }
+            if Self.measurements.contains(token.lower) { return true }
+            seen += 1
+        }
+        return false
     }
 }

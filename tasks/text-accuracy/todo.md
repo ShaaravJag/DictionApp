@@ -23,7 +23,7 @@ Every task ends with a passing `scripts/check.sh` and its own commit. No existin
 ### Checkpoint A
 - [ ] The user has recorded the sentences and seen the first scores (Tasks 4 to 7 don't wait for this)
 
-- [ ] **Task 4: Clock times** (A1)
+- [x] **Task 4: Clock times** (A1)
   - Acceptance: every A1 example passes in Standard and Casual, and every decimal, price and version stays the same
   - Verify: failing tests first; only the time lines change in the phrase list
   - Depends on: 1

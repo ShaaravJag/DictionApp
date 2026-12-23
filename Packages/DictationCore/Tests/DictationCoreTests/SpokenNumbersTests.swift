@@ -118,6 +118,71 @@ import Testing
     }
 }
 
+/// The model writes "five thirty" as 5.30. It's a time only if the words around it say so.
+@Suite struct ClockTimeTests {
+    let numbers = SpokenNumbers()
+
+    @Test(arguments: [
+        ("Wake me up at 5.30.", "Wake me up at 5:30."),
+        ("5.30 works for me.", "5:30 works for me."),
+        ("Can we meet Tuesday 4.15?", "Can we meet Tuesday 4:15?"),
+        ("The 3.30 meeting got moved.", "The 3:30 meeting got moved."),
+        ("From 4.30 to 5.45.", "From 4:30 to 5:45."),
+        ("From 4.15 to 5.45.", "From 4:15 to 5:45."),
+        ("Practice is 5.30 to 7.", "Practice is 5:30 to 7."),
+        ("Practice is 5.45 to 7.30.", "Practice is 5:45 to 7:30."),
+        ("The bus leaves at 10.05.", "The bus leaves at 10:05."),
+        ("It's 4.15 already.", "It's 4:15 already."),
+        ("Let's do 4.15 on Friday.", "Let's do 4:15 on Friday."),
+        ("Is 9.45 in the morning okay?", "Is 9:45 in the morning okay?"),
+        ("Open 5.30-7.30.", "Open 5:30-7:30."),
+        ("My GPA is up. Meet me at 5.30.", "My GPA is up. Meet me at 5:30."),
+    ])
+    func times(model: String, expected: String) {
+        #expect(numbers.apply(model) == expected)
+    }
+
+    @Test(arguments: [
+        "The pH is 5.15.",
+        "Pi is 3.14.",
+        "My GPA is 3.45.",
+        "My GPA is 3.30.",
+        "I have a 3.30 GPA.",
+        "It took 5.3 seconds.",
+        "I ran it in 9.15.",
+        "The rate is 4.25%.",
+        "It costs $2.50.",
+        "It went from $4.30 to $5.30.",
+        "Update to version 3.2.1.",
+        "It's version 5.30.",
+        "It went up from 2.15 to 3.25.",
+        "It went up from 2.30 to 3.25.",
+        "It went from 2.15 to 3.30.",
+        "the rate is 3.30 now",
+        "The average was around 3.45.",
+        "I ran from 2.15 to 3.25 miles a day.",
+        "It's about 5.30 miles away.",
+        "The trail is a 5.30-mile loop.",
+        "The answer is 2.15.",
+        "Set it at 13.30.",
+        "Set it at 5.75.",
+        "It closed at 4.15 per share.",
+    ])
+    func decimalsStay(model: String) {
+        #expect(numbers.apply(model) == model)
+    }
+
+    @Test func worksInCasualToo() {
+        let casual = TextFormatter(automaticPunctuation: false)
+        #expect(WritingStyle.casual.apply(casual.format("Wake me up at 5.30.")) == "wake me up at 5:30")
+        #expect(WritingStyle.casual.apply(casual.format("My GPA is 3.45.")) == "my GPA is 3.45")
+    }
+
+    @Test func followsTheNumbersSetting() {
+        #expect(TextFormatter(numbersAsDigits: false).format("Wake me up at 5.30.") == "Wake me up at 5.30.")
+    }
+}
+
 @Suite struct AutomaticPunctuationTests {
     @Test(arguments: [
         ("Hey, what's up? Are you coming tonight.", "Hey what's up Are you coming tonight"),
