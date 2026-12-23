@@ -92,7 +92,7 @@ final class AppController: ObservableObject {
     private static let microphoneOff = "Microphone access is off. Open the menu bar icon to grant it."
 
     /// Whether a dictation could start now. It's paused during a meeting: one mic capture, one model at a time.
-    private var readiness: DictationFlow<DictationController.Clip, DictationController.Output>.Readiness {
+    private var readiness: DictationController.Flow.Readiness {
         if meetings.isActive { return .busy }
         switch speech.state {
         case .loading: return .busy

@@ -28,6 +28,8 @@ final class DictationController: ObservableObject {
         let clip: Clip
     }
 
+    typealias Flow = DictationFlow<Clip, Output>
+
     /// What the floating pill and the menu show.
     @Published private(set) var display = DictationStatus.Display.idle
     @Published private(set) var lastTranscript: String?
@@ -37,12 +39,12 @@ final class DictationController: ObservableObject {
     let meter = LevelMeter()
 
     /// Whether a new dictation may start (model loaded, microphone allowed, no meeting).
-    var readiness: () -> DictationFlow<Clip, Output>.Readiness = { .ready }
+    var readiness: () -> Flow.Readiness = { .ready }
 
     /// Whether a key is held that would turn our ⌘V into another shortcut.
     var isHoldingModifier: () -> Bool = { false }
 
-    @Published private var flow = DictationFlow<Clip, Output>()
+    @Published private var flow = Flow()
     private var status = DictationStatus()
     /// Clips are transcribed one after another.
     private var transcribing: Task<Void, Never>?
@@ -98,18 +100,18 @@ final class DictationController: ObservableObject {
 
     // MARK: - Flow
 
-    private func send(_ event: DictationFlow<Clip, Output>.Event) {
+    private func send(_ event: Flow.Event) {
         for effect in flow.handle(event) { perform(effect) }
         updateDisplay()
     }
 
-    private func perform(_ effect: DictationFlow<Clip, Output>.Effect) {
+    private func perform(_ effect: Flow.Effect) {
         switch effect {
         case .startRecording: startRecording()
         case .stopRecording: finishRecording()
         case .discardRecording: _ = stopRecorders()
         case .waitForSecondTap(let tap):
-            DispatchQueue.main.asyncAfter(deadline: .now() + DictationFlow<Clip, Output>.doubleTapWindow) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + Flow.doubleTapWindow) {
                 [weak self] in self?.send(.secondTapExpired(tap))
             }
         case .transcribe(let id, let clip): transcribe(id, clip)
@@ -203,7 +205,7 @@ final class DictationController: ObservableObject {
                 : nil,
             isForVocabulary: isForVocabulary
         )
-        if audio.duration >= DictationFlow<Clip, Output>.minimumAudio {
+        if audio.duration >= Flow.minimumAudio {
             SoundEffect.finish.play(if: settings.playSounds)
         }
         send(.recorded(clip, duration: audio.duration))
@@ -242,30 +244,16 @@ final class DictationController: ObservableObject {
     }
 
     private func paste(_ output: Output) {
-        var text = output.text
         if output.clip.isForVocabulary {
             // "Shaarav." is a name. `lastHeard` stays the dictation you're fixing.
-            text = WritingStyle.droppingFinalPeriod(text)
+            let text = WritingStyle.droppingFinalPeriod(output.text)
             guard !text.isEmpty else { return }
             lastTranscript = text
             inserter.insert(text)
             return
         }
         var snapshot = FocusedTextReader.read()
-        if let contextual = output.clip.contextual, !text.isEmpty {
-            var source = "accessibility"
-            let axBefore = snapshot.context.textBefore
-            // Nothing typed or clicked since our last paste into this field: we know exactly
-            // what's before the cursor, even in apps that hide their text.
-            if axBefore == nil || axBefore == "", let remembered = inserter.remembered(for: snapshot) {
-                snapshot.context.textBefore = remembered.textBefore
-                source = "memory"
-            } else if snapshot.context.isUnknown {
-                source = "unknown"
-            }
-            text = contextual.adapt(text, to: snapshot.context, keepFinalPeriod: output.endsWithSpokenPunctuation)
-            logger.info("Insertion context from \(source, privacy: .public)")
-        }
+        let text = fit(output, to: &snapshot)
 
         let duration = output.clip.audio.duration
         let elapsed = Date().timeIntervalSince(output.clip.finishedAt)
@@ -277,6 +265,24 @@ final class DictationController: ObservableObject {
         lastTranscript = text.trimmingCharacters(in: .whitespacesAndNewlines)
         lastHeard = output.heard
         inserter.insert(text, into: snapshot)
+    }
+
+    /// The text with spacing and capitals that suit what's around the cursor.
+    /// If the app hides that, `snapshot` gets what we remember pasting there.
+    private func fit(_ output: Output, to snapshot: inout FocusedTextReader.Snapshot) -> String {
+        guard let contextual = output.clip.contextual, !output.text.isEmpty else { return output.text }
+        var source = "accessibility"
+        // Nothing typed or clicked since our last paste into this field: we know exactly
+        // what's before the cursor, even in apps that hide their text.
+        if (snapshot.context.textBefore ?? "").isEmpty, let remembered = inserter.remembered(for: snapshot) {
+            snapshot.context.textBefore = remembered.textBefore
+            source = "memory"
+        } else if snapshot.context.isUnknown {
+            source = "unknown"
+        }
+        logger.info("Insertion context from \(source, privacy: .public)")
+        return contextual.adapt(
+            output.text, to: snapshot.context, keepFinalPeriod: output.endsWithSpokenPunctuation)
     }
 
     // MARK: - Menu actions
