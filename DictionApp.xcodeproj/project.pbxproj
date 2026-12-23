@@ -17,6 +17,7 @@
 		4A2C5FC8298CC22050264103 /* SpeechEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5359C4981E5382627DF0C6A /* SpeechEngine.swift */; };
 		4AD772023CB9FB6F4550179D /* AppController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55847E9059F8B2DCE32491D8 /* AppController.swift */; };
 		4CF4246E1B0B305DEAEB382F /* MeetingRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 452E5CC542CA7201420555AC /* MeetingRecorder.swift */; };
+		5580F62FE420D612B3D70DC7 /* VocabularyEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64A1A42E23F71277DA463958 /* VocabularyEditor.swift */; };
 		78462192891FAB31FE75AEE7 /* TextInserter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8165C05037F503630B70E8BB /* TextInserter.swift */; };
 		7D5850C1F87B0A044F07775B /* FocusedTextReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9743F633418525233372BCA /* FocusedTextReader.swift */; };
 		84362694EBC49F9546EC6266 /* MeetingController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFEE2F335BFF4DD3EA16D513 /* MeetingController.swift */; };
@@ -39,6 +40,7 @@
 		55847E9059F8B2DCE32491D8 /* AppController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppController.swift; sourceTree = "<group>"; };
 		57FD2D855DEF381D8D73FC47 /* DictionMacApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictionMacApp.swift; sourceTree = "<group>"; };
 		62936008C064F5947509A1E6 /* VocabularyWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VocabularyWindow.swift; sourceTree = "<group>"; };
+		64A1A42E23F71277DA463958 /* VocabularyEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VocabularyEditor.swift; sourceTree = "<group>"; };
 		724678E12F88A43191B5C764 /* DictationController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationController.swift; sourceTree = "<group>"; };
 		72A64C7BF36DD86537E191F9 /* DictationKeyRemapper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationKeyRemapper.swift; sourceTree = "<group>"; };
 		8165C05037F503630B70E8BB /* TextInserter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextInserter.swift; sourceTree = "<group>"; };
@@ -92,6 +94,7 @@
 				E5359C4981E5382627DF0C6A /* SpeechEngine.swift */,
 				8165C05037F503630B70E8BB /* TextInserter.swift */,
 				F9E537C6646776BF0D285388 /* VocabularyController.swift */,
+				64A1A42E23F71277DA463958 /* VocabularyEditor.swift */,
 				ADEE8203DCF3BB7EF8E1C170 /* VocabularyStore.swift */,
 				5208AEA7E36B8CEE74A7BCD7 /* VocabularyView.swift */,
 				62936008C064F5947509A1E6 /* VocabularyWindow.swift */,
@@ -206,6 +209,7 @@
 				4A2C5FC8298CC22050264103 /* SpeechEngine.swift in Sources */,
 				78462192891FAB31FE75AEE7 /* TextInserter.swift in Sources */,
 				9724DCD80556A75D27D6EA69 /* VocabularyController.swift in Sources */,
+				5580F62FE420D612B3D70DC7 /* VocabularyEditor.swift in Sources */,
 				2C32D7020ABE3FECFDD0FDE8 /* VocabularyStore.swift in Sources */,
 				BDA7783A493F3E59541D44A0 /* VocabularyView.swift in Sources */,
 				C4DC45252F430FCA3694E6E1 /* VocabularyWindow.swift in Sources */,
