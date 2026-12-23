@@ -17,7 +17,7 @@ A free, fully local Wispr Flow–style dictation app for macOS. Hold the 🎤 ke
 
 If a transcription fails, **Retry Last Dictation** in the menu tries the same recording again. It's kept in memory only.
 
-The menu bar icon has: last dictation (paste/copy), hotkey choice, microphone, computer audio, meeting transcripts, speech model, filler-word removal, spoken punctuation, smart spacing, per-app writing style, vocabulary, contact names, sounds, launch at login.
+The menu bar icon has: last dictation (paste/copy), hotkey choice, microphone, computer audio, meeting transcripts, speech model, filler-word removal, spoken punctuation, smart spacing, per-app writing style, words and names, contact names, sounds, launch at login.
 
 ## Microphone and computer audio
 
@@ -43,12 +43,15 @@ Menu → **Start Meeting Transcript** transcribes until you stop it. With comput
 
 ## Your vocabulary
 
-Quick fixes from the menu, used from your next dictation on:
+Click DictionApp in the menu bar, then **Words & Names…**. Type a word, press Return, and it works from your next dictation.
 
-- **Fix a Word…** always swaps one spelling for another ("teh" → "the").
-- **Fix a Name…** teaches a name it misheard ("Sharav" → "Shaarav").
+- **Names** are used in every app. Add what a name comes out as ("Sharav") if it's still misheard.
+- **Slang** is used only in apps set to Casual.
+- **Swaps** always write one thing instead of another ("teh" → "the").
 
-Menu → **Open Vocabulary File…** opens `~/Library/Application Support/DictionApp/Vocabulary.md`. It reloads as soon as you save.
+Click a word in your last dictation to fill in what was misheard. Click an entry to change it. Nothing you type can break the file: each change is read back first, and saved only if it says exactly what you meant.
+
+It's all kept in `~/Library/Application Support/DictionApp/Vocabulary.md`, which you can still edit by hand (**Open as a Text File…** in the window). It reloads as soon as you save.
 
 ```markdown
 ## Words          names, places, brands. Every app.

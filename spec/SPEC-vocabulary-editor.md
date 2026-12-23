@@ -31,7 +31,7 @@ Today the menu can't add slang at all, and **Fix a Name…** can't add a name wi
 - Changes are made to the file as it is now, so edits made in another app at the same time are kept.
 
 ### V6. Help with surprises
-- A mishearing that's an everyday word ("for") shows a warning first, because every "for" would change.
+- A mishearing that's an everyday word ("for") shows a warning first, because every "for" would change. Swaps don't ask: always changing it is what a swap is for.
 - If a line written by hand can't be used, the window shows it.
 
 ## Boundaries
@@ -46,6 +46,17 @@ Everything in `SPEC-baseline.md` applies. Also:
 2. Tests try text that would break the format (`#1`, `> x`, `- x`, `a | b`, `x -> y`, line breaks), and the file is never damaged.
 3. With the window open on Slang, adding a word takes only typing and Return.
 4. By hand in the real app: pasting and dictating into the window work, and a new word is used in the next dictation.
+
+## Results (2026-12-23)
+
+| Criterion | Result |
+|---|---|
+| 1. The rest of the file is unchanged | Passed: unit tests, all three lists |
+| 2. Format-breaking text | Passed: 33 awkward texts in 4 files, saved exactly or refused |
+| 3. Adding takes typing and Return | Passed: tested in the real window with a temporary file |
+| 4. By hand in the installed app | To do after installing |
+
+Also fixed: a line with only `|` in the vocabulary file crashed the app at launch.
 
 ## Out of Scope (Deferred)
 

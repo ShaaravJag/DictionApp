@@ -23,19 +23,19 @@ Every task ends with a passing `scripts/check.sh` and its own commit.
   - Verify: tests for undo; then by hand in the window
   - Depends on: 2
   - Files: `VocabularyWindow.swift`, `VocabularyFile.swift` and its tests
-- [ ] **Task 4: Start from the last dictation** (V4)
+- [x] **Task 4: Start from the last dictation** (V4)
   - Acceptance: clicking a word fills in what was heard; the two old Fix windows and their menu items are gone
   - Verify: tests for splitting text into words; the app builds
   - Depends on: 2
   - Files: `VocabularyWindow.swift`, `VocabularyController.swift`, `DictionMacApp.swift`
-- [ ] **Task 5: Warnings** (V6)
+- [x] **Task 5: Warnings** (V6)
   - Acceptance: an everyday word asks before saving; unusable lines from hand edits are listed
   - Verify: tests for finding unusable lines; the warning tried by hand
   - Depends on: 2
   - Files: `Vocabulary.swift` and its tests, `VocabularyWindow.swift`
 
 ### Checkpoint B
-- [ ] All requirements work with a temporary vocabulary file
+- [x] All requirements work with a temporary vocabulary file
 
 - [ ] **Task 6: Final check** (all)
   - Acceptance: the four success criteria are met and recorded; the README is current
