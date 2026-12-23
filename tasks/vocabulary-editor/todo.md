@@ -9,14 +9,14 @@ Every task ends with a passing `scripts/check.sh` and its own commit.
   - Verify: failing tests first, including every format-breaking text in the spec
   - Depends on: none
   - Files: `VocabularyEdit.swift` and its tests, `VocabularyFile.swift`, `spec/capability-map.md`
-- [ ] **Task 2: A window that lists and adds words** (V1, V2)
+- [x] **Task 2: A window that lists and adds words** (V1, V2)
   - Acceptance: **Words & Names…** is near the top of the menu bar menu, with no keyboard shortcut; clicking it opens the window in front with the cursor in the box; Return adds to the chosen list; edits made in another app show up
   - Verify: ⌘V and dictation work in the window; the app builds; tried with a temporary vocabulary file
   - Depends on: 1
   - Files: `VocabularyWindow.swift`, `VocabularyController.swift`, `VocabularyStore.swift`, `DictionMacApp.swift`
 
 ### Checkpoint A
-- [ ] Adding a name, slang word and swap works from start to finish
+- [x] Adding a name, slang word and swap works from start to finish
 
 - [ ] **Task 3: Change, delete and undo** (V3)
   - Acceptance: an entry can be edited or deleted; Undo restores the last change, unless the file has changed since

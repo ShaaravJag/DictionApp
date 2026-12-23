@@ -14,6 +14,7 @@ final class AppController: ObservableObject {
     let speech: SpeechEngine
     let meetings: MeetingController
     let dictation: DictationController
+    private lazy var vocabularyWindow = VocabularyWindow(vocabulary: vocabulary)
 
     private let hotkey = HotkeyMonitor()
     private var forwarding: Set<AnyCancellable> = []
@@ -97,6 +98,13 @@ final class AppController: ObservableObject {
         case .failed(let message): return .unavailable(message)
         case .ready: return permissions.microphoneGranted ? .ready : .unavailable(Self.microphoneOff)
         }
+    }
+
+    // MARK: - Words & Names
+
+    func showVocabulary() {
+        // Let the menu finish closing first.
+        DispatchQueue.main.async { [weak self] in self?.vocabularyWindow.show() }
     }
 
     // MARK: - Meetings

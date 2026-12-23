@@ -6,7 +6,7 @@ import OSLog
 /// Created from a template on first launch and reloaded whenever you save it.
 @MainActor
 final class VocabularyStore {
-    static let fileURL: URL = {
+    nonisolated static let fileURL: URL = {
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         return support.appendingPathComponent("DictionApp", isDirectory: true)
             .appendingPathComponent("Vocabulary.md")
@@ -15,13 +15,20 @@ final class VocabularyStore {
     /// Called with the parsed file whenever its contents change.
     var onChange: ((Vocabulary) -> Void)?
     private(set) var vocabulary = Vocabulary()
+    private(set) var overview = VocabularyOverview(markdown: "")
+    /// Set while the file can't be read.
+    private(set) var problem: String?
 
     private let logger = Logger(subsystem: "com.dictionapp.mac", category: "vocabulary")
-    private let file = VocabularyFile(url: VocabularyStore.fileURL)
+    private let file: VocabularyFile
     private var lastContents: String?
     private var folderWatcher: DispatchSourceFileSystemObject?
     private var fileWatcher: DispatchSourceFileSystemObject?
     private var pendingReload: DispatchWorkItem?
+
+    init(url: URL = VocabularyStore.fileURL) {
+        file = VocabularyFile(url: url)
+    }
 
     func start() {
         createFileIfNeeded()
@@ -33,7 +40,7 @@ final class VocabularyStore {
     /// Opens the file in your default Markdown editor, or TextEdit if there isn't one.
     func openInEditor() {
         createFileIfNeeded()
-        let url = Self.fileURL
+        let url = file.url
         if NSWorkspace.shared.urlForApplication(toOpen: url) != nil {
             NSWorkspace.shared.open(url)
         } else if let textEdit = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.TextEdit") {
@@ -55,6 +62,14 @@ final class VocabularyStore {
         reload()
     }
 
+    /// Makes a change and uses it right away. Returns nil if there was nothing to change.
+    func apply(_ change: VocabularyChange) throws -> VocabularyFile.Saved? {
+        let saved = try file.apply(change)
+        if saved != nil { logger.info("Saved a vocabulary change") }
+        reload()
+        return saved
+    }
+
     private func createFileIfNeeded() {
         do {
             try file.createIfNeeded()
@@ -70,11 +85,15 @@ final class VocabularyStore {
         } catch {
             // Keep using the words we have.
             logger.error("Couldn't read vocabulary file: \(error.localizedDescription, privacy: .public)")
+            problem = "Can't read the vocabulary file. DictionApp is using the words it already had."
+            onChange?(vocabulary)
             return
         }
-        guard contents != lastContents else { return }
+        guard contents != lastContents || problem != nil else { return }
+        problem = nil
         lastContents = contents
         vocabulary = Vocabulary.parse(markdown: contents)
+        overview = VocabularyOverview(markdown: contents)
         logger.info(
             "Vocabulary loaded: \(self.vocabulary.words.count) words, \(self.vocabulary.slang.count) slang, \(self.vocabulary.replacements.count) replacements"
         )
@@ -94,12 +113,12 @@ final class VocabularyStore {
     }
 
     private func watchFolder() {
-        folderWatcher = makeWatcher(for: Self.fileURL.deletingLastPathComponent(), events: .write)
+        folderWatcher = makeWatcher(for: file.url.deletingLastPathComponent(), events: .write)
     }
 
     private func watchFile() {
         fileWatcher?.cancel()
-        fileWatcher = makeWatcher(for: Self.fileURL, events: [.write, .extend, .delete, .rename])
+        fileWatcher = makeWatcher(for: file.url, events: [.write, .extend, .delete, .rename])
     }
 
     private func makeWatcher(for url: URL, events: DispatchSource.FileSystemEvent) -> DispatchSourceFileSystemObject? {

@@ -14,6 +14,8 @@ final class DictationController: ObservableObject {
         let replacer: VocabularyReplacer
         /// Fits the text to what's around the cursor; nil when smart spacing is off.
         let contextual: ContextualFormatter?
+        /// Said into our own Words & Names window: a word for the list, not a sentence.
+        let isForVocabulary: Bool
         let finishedAt = Date()
     }
 
@@ -178,7 +180,9 @@ final class DictationController: ObservableObject {
     private func finishRecording() {
         let audio = stopRecorders()
         let isProperNoun: ProperNounCheck = { ProperNouns.isProperNoun($0) }
-        let style = settings.style(for: NSWorkspace.shared.frontmostApplication?.bundleIdentifier)
+        let app = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+        let isForVocabulary = app == Bundle.main.bundleIdentifier
+        let style = settings.style(for: app)
         let clip = Clip(
             audio: audio,
             style: style,
@@ -190,9 +194,10 @@ final class DictationController: ObservableObject {
                 isProperNoun: isProperNoun
             ),
             replacer: style == .casual ? vocabulary.casualReplacer : vocabulary.standardReplacer,
-            contextual: settings.smartSpacing
+            contextual: settings.smartSpacing && !isForVocabulary
                 ? ContextualFormatter(adjustsCapitalization: style.adjustsCapitalization, isProperNoun: isProperNoun)
-                : nil
+                : nil,
+            isForVocabulary: isForVocabulary
         )
         if audio.duration >= DictationFlow<Clip, Output>.minimumAudio {
             SoundEffect.finish.play(if: settings.playSounds)
@@ -234,6 +239,12 @@ final class DictationController: ObservableObject {
 
     private func paste(_ output: Output) {
         var text = output.text
+        if output.clip.isForVocabulary {
+            // "Shaarav." is a name, and the last dictation stays the one you're fixing.
+            text = WritingStyle.droppingFinalPeriod(text)
+            if !text.isEmpty { inserter.insert(text) }
+            return
+        }
         var snapshot = FocusedTextReader.read()
         if let contextual = output.clip.contextual, !text.isEmpty {
             var source = "accessibility"

@@ -45,6 +45,14 @@ public struct VocabularyEntry: Hashable, Sendable {
         self.text = text
         self.heard = heard
     }
+
+    /// From two text boxes. Names and slang can be heard as several things, separated by commas.
+    public init(_ list: VocabularyList, _ text: String, heardAs: String) {
+        self =
+            VocabularyEntry(
+                list, text, heard: list == .swaps ? [heardAs] : heardAs.components(separatedBy: ",")
+            ).cleaned
+    }
 }
 
 /// One line of the vocabulary file and what it means.

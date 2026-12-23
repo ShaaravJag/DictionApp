@@ -65,6 +65,10 @@ private struct MenuContent: View {
 
         Divider()
 
+        Button("Words & Names…") { controller.showVocabulary() }
+
+        Divider()
+
         Picker("Microphone", selection: $settings.inputDeviceUID) {
             Text("System Default").tag(String?.none)
             ForEach(settings.inputDevices) { Text($0.name).tag(String?.some($0.uid)) }
@@ -147,7 +151,6 @@ private struct MenuContent: View {
 
         Button("Fix a Word…") { controller.vocabulary.fixWord(lastDictation: controller.dictation.lastTranscript) }
         Button("Fix a Name…") { controller.vocabulary.fixName(lastDictation: controller.dictation.lastTranscript) }
-        Button("Open Vocabulary File… (\(controller.vocabulary.summary))") { controller.vocabulary.openFile() }
         Toggle(
             settings.useContactNames && controller.vocabulary.contactNameCount > 0
                 ? "Use Contact Names (\(controller.vocabulary.contactNameCount) names)"

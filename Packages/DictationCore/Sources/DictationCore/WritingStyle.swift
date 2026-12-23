@@ -65,7 +65,7 @@ public enum WritingStyle: String, CaseIterable, Codable, Sendable, Identifiable 
 
     /// Drops a single period at the very end ("see you at 5." -> "see you at 5").
     /// Keeps "?", "!", and ellipses.
-    static func droppingFinalPeriod(_ text: String) -> String {
+    public static func droppingFinalPeriod(_ text: String) -> String {
         var trimmed = text
         var trailing = ""
         while let last = trimmed.last, last.isWhitespace {

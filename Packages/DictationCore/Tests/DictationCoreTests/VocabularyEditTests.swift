@@ -108,6 +108,14 @@ private func entries(_ markdown: String) -> [VocabularyEntry] {
         }
     }
 
+    @Test func commasSeparateSpellingsButStayInSwaps() {
+        #expect(
+            VocabularyEntry(.slang, " finna ", heardAs: "fin a, ,finner,")
+                == .init(.slang, "finna", heard: ["fin a", "finner"]))
+        #expect(VocabularyEntry(.names, "Zoë", heardAs: " ") == .init(.names, "Zoë"))
+        #expect(VocabularyEntry(.swaps, "well", heardAs: "well, um") == .init(.swaps, "well", heard: ["well, um"]))
+    }
+
     // MARK: - Words that are already there
 
     @Test func addingAWordAgainAddsTheNewSpellingToIt() throws {

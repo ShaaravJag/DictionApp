@@ -9,8 +9,10 @@ final class VocabularyController: ObservableObject {
 
     @Published private(set) var contactNameCount = 0
     @Published private(set) var contactsDenied = false
-    /// "12 words · 3 slang", for the menu.
-    @Published private(set) var summary = ""
+    /// What's in the vocabulary file, for the Words & Names window.
+    @Published private(set) var overview = VocabularyOverview(markdown: "")
+    /// Set while the vocabulary file can't be read.
+    @Published private(set) var fileProblem: String?
 
     /// Terms to listen for in every app, and in Casual apps.
     var standardTerms: [Vocabulary.Term] { store.vocabulary.words + contacts.names }
@@ -19,12 +21,13 @@ final class VocabularyController: ObservableObject {
     private(set) var standardReplacer = VocabularyReplacer([])
     private(set) var casualReplacer = VocabularyReplacer([])
 
-    private let store = VocabularyStore()
+    private let store: VocabularyStore
     private let contacts = ContactsNameSource()
     private let settings: AppSettings
 
-    init(settings: AppSettings) {
+    init(settings: AppSettings, store: VocabularyStore? = nil) {
         self.settings = settings
+        self.store = store ?? VocabularyStore()
         settings.onUseContactNamesChange = { [weak self] in self?.applyContactsSetting() }
     }
 
@@ -37,6 +40,11 @@ final class VocabularyController: ObservableObject {
 
     func openFile() {
         store.openInEditor()
+    }
+
+    /// Saves a change to the vocabulary file. Returns false if there was nothing to change.
+    func apply(_ change: VocabularyChange) throws -> Bool {
+        try store.apply(change) != nil
     }
 
     private func applyContactsSetting() {
@@ -59,9 +67,8 @@ final class VocabularyController: ObservableObject {
         ProperNouns.setCustomNames(standardTerms.map(\.text))
         contactNameCount = contacts.names.count
 
-        var parts = ["\(vocabulary.words.count) words", "\(vocabulary.slang.count) slang"]
-        if !vocabulary.replacements.isEmpty { parts.append("\(vocabulary.replacements.count) replacements") }
-        summary = parts.joined(separator: " · ")
+        overview = store.overview
+        fileProblem = store.problem
 
         onChange?()
     }
