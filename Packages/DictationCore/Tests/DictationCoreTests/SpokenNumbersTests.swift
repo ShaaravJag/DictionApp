@@ -146,6 +146,7 @@ import Testing
         ("zero percent chance", "0% chance"),
         ("from zero to sixty", "from 0 to 60"),
         ("I bought one in 2026.", "I bought one in 2026."),
+        ("There's only one in 2026.", "There's only one in 2026."),
         ("I bought one in twenty twenty.", "I bought one in 2020."),
         ("There's one in five minutes.", "There's one in 5 minutes."),
         ("One in two weeks works.", "One in 2 weeks works."),

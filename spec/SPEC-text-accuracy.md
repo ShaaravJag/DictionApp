@@ -125,9 +125,27 @@ Everything in `SPEC-baseline.md` applies. Also:
 5. The rules add less than 5 ms to a 200-word dictation.
 6. The user's voice is scored before and after A1 to A4, and no group scores lower afterwards.
 
+### Results (2026-12-23)
+
+| # | Result |
+|---|---|
+| 1 | Every example passes, in tests that failed before each fix |
+| 2 | All 188 earlier tests pass unedited |
+| 3 | 49 of the 194 texts the model wrote were wrong before. All 49 are fixed, and the other 145 are unchanged |
+| 4 | 0 of 90 everyday sentences damaged, 9 of 22 names fixed |
+| 5 | All the rules together take about 2 ms for 200 words |
+| 6 | Waiting for the user's recordings |
+
+Comparing the old and new rules on 120 more sentences found several side effects, each fixed with a test first. Known limits:
+
+- An amount said without "dollars" can become a time: "the tip was four thirty" → `4:30`.
+- "At four twenty people showed up" is now read as a time (`4:20`), because of "at".
+- Without a clue, a time stays as the model wrote it: "between 1.15 and 1.45".
+
 ## Out of Scope (Deferred)
 
-- `530` for "five thirty", and "at four twenty people showed up" (`4.20`): the text alone doesn't say which was meant.
+- `530` for "five thirty": the text alone doesn't say which was meant.
+- A period after a filler is lost ("Yeah, um. Let's go." → `Yeah, Let's go.`). Found during the final check; it was there before.
 - Email addresses and web links ("jane at example dot com"): worth its own look.
 - Ordinals and dates written as words ("December twenty third"): Ultra already writes `23rd`. The other speech models might not.
 - "comma" misheard as "Kama" or "Comet": seen with synthetic voices only. The voice test will show whether it happens to the user.

@@ -484,17 +484,17 @@ extension Parser {
     private static let unitWords: Set<String> = [
         "second", "seconds", "minute", "minutes", "hour", "hours", "mile", "miles", "km", "kilometer", "kilometers",
         "meter", "meters", "yard", "yards", "feet", "foot", "inch", "inches", "cm", "mm", "pound", "pounds", "lbs",
-        "kg", "kilos",
-        "gram", "grams", "ounce", "ounces", "liter", "liters", "gallon", "gallons", "cup", "cups", "acre", "acres",
-        "degree", "degrees", "percent", "per", "point", "points", "star", "stars", "times", "x", "gb", "gigs", "mb",
-        "thousand", "million", "billion", "trillion", "dollar", "dollars", "bucks", "cents", "euros",
+        "kg", "kilos", "gram", "grams", "ounce", "ounces", "liter", "liters", "gallon", "gallons", "cup", "cups",
+        "acre", "acres", "degree", "degrees", "percent", "per", "point", "points", "star", "stars", "times", "x",
+        "gb", "gigs", "mb", "thousand", "million", "billion", "trillion", "dollar", "dollars", "bucks", "cents",
+        "euros",
     ]
     /// "the rate is 3.30".
     private static let measurements: Set<String> = [
         "gpa", "ph", "pi", "rate", "rates", "rated", "ratio", "average", "averages", "averaged", "averaging", "mean",
         "score", "scores", "scored", "grade", "answer", "total", "value", "price", "prices", "cost", "costs", "gas",
-        "magnitude", "version", "add", "subtract", "equals", "plus", "minus", "rose", "fell",
-        "grew", "increased", "decreased", "dropped", "improved", "weighs", "weighed", "measures", "measured",
+        "magnitude", "version", "add", "subtract", "equals", "plus", "minus", "rose", "fell", "grew", "increased",
+        "decreased", "dropped", "improved", "weighs", "weighed", "measures", "measured",
     ]
 
     /// "problem 5.30", but "there's a problem at 5.30".
